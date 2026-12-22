@@ -1,0 +1,53 @@
+name: Importação da madrugada
+
+on:
+  schedule:
+    - cron: "17 7 * * *" # 4h17 em Brasília (o GitHub usa UTC e pode atrasar)
+  workflow_dispatch:
+    inputs:
+      completo:
+        description: Rebuscar o histórico inteiro e conferir com novembro
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: importacao
+
+jobs:
+  importar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Testes
+        run: python3 -m unittest discover -s testes
+
+      - name: Importar do Last.fm
+        env:
+          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
+          LASTFM_USER: velyseu
+          COMPLETO: ${{ inputs.completo && '--completo' || '' }}
+        run: python3 scripts/importar.py $COMPLETO
+
+      - name: Calcular
+        run: python3 scripts/calcular.py | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Conferir com novembro
+        if: ${{ inputs.completo }}
+        run: python3 scripts/conferir.py | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # A data é gravada toda noite, mesmo sem música nova: sem commits por
+      # 60 dias, o GitHub desliga agendamentos em repositórios públicos.
+      - name: Guardar
+        run: |
+          date -u +%Y-%m-%dT%H:%M:%SZ > dados/ultima-importacao.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dados/scrobbles.csv dados/ultima-importacao.txt
+          git commit -m "Importação de $(TZ=America/Sao_Paulo date +%d/%m/%Y)"
+          git pull --rebase
+          git push
