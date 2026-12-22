@@ -1,19 +1,19 @@
 # Meus scrobbles
 
-Importa meu histórico do Last.fm toda madrugada e calcula as estatísticas do app.
+Guarda o que eu ouço no Spotify e calcula as estatísticas do app.
 
-- `scripts/importar.py` busca o que há de novo e guarda em `dados/scrobbles.csv`.
+- `scripts/spotify.py` busca as últimas faixas a cada duas horas e guarda em `dados/scrobbles.csv`.
 - `scripts/calcular.py` gera `site/dados.json`, que o app lê. Não vai para o git: é refeito a cada rodada.
-- `scripts/conferir.py` compara as contas com a página feita em 12/11/2026.
+- `scripts/conferir.py` compara as contas com a página feita do Last.fm em 12/11/2026.
 - `dados/generos.json` guarda o gênero de cada artista e as indicações.
 
-## Primeira rodada
+A fonte era para ser o Last.fm, mas desde 1/12/2026 a chave da API dele exige assinatura Pro.
 
-1. Em **Settings → Secrets and variables → Actions**, criar o segredo `LASTFM_API_KEY`.
-2. Em **Actions → Importação da madrugada → Run workflow**, marcar a opção de rebuscar tudo.
-3. Ao terminar, abrir a rodada: o resumo mostra a comparação com novembro.
+## Conectar o Spotify
 
-Depois disso, roda sozinho por volta das 4h17.
+1. Guardar o segredo `SPOTIFY_CLIENT_SECRET` em **Settings → Secrets and variables → Actions**.
+2. Abrir o link de autorização e aceitar. O navegador termina numa página que não abre: é o esperado.
+3. Copiar o endereço dessa página e colar em **Actions → Importar do Spotify → Run workflow**.
 
 ## Testes
 

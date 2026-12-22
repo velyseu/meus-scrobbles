@@ -1,0 +1,60 @@
+name: Importar do Spotify
+
+on:
+  schedule:
+    - cron: "17 */2 * * *" # de duas em duas horas: 50 faixas são umas 3 horas de música
+  workflow_dispatch:
+    inputs:
+      retorno:
+        description: Só para conectar. Cole o endereço para onde o Spotify mandou o navegador.
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: importacao
+
+env:
+  SPOTIFY_CLIENT_ID: ""
+  SPOTIFY_CLIENT_SECRET: ${{ secrets.SPOTIFY_CLIENT_SECRET }}
+
+defaults:
+  run:
+    shell: bash # com pipefail: erro antes do tee também derruba a rodada
+
+jobs:
+  importar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Conectar ao Spotify
+        if: ${{ inputs.retorno }}
+        env:
+          SPOTIFY_RETORNO: ${{ inputs.retorno }}
+        run: python3 scripts/spotify.py autorizar
+
+      - name: Importar
+        run: |
+          if [ -f dados/spotify-token.enc ]; then
+            python3 scripts/spotify.py importar | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "O Spotify ainda não foi conectado." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # A data muda uma vez por dia e garante um commit diário: sem commits por
+      # 60 dias, o GitHub desliga agendamentos em repositórios públicos.
+      - name: Guardar
+        if: ${{ !cancelled() }}
+        run: |
+          [ -f dados/spotify-token.enc ] || exit 0
+          TZ=America/Sao_Paulo date +%d/%m/%Y > dados/ultimo-dia.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dados
+          git diff --cached --quiet && exit 0
+          git commit -m "Importação de $(TZ=America/Sao_Paulo date '+%d/%m/%Y %Hh%M')"
+          git pull --rebase
+          git push

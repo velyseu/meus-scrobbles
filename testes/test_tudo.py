@@ -1,17 +1,19 @@
 import io
 import json
+import os
 import sys
 import unittest
 import urllib.error
 from datetime import date, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ / "scripts"))
 import calcular as c
 import comum
-import importar as im
+import spotify as sp
 
 MAPA = {"familias": {"prog": "Progressivo", "mpb": "MPB", "other": "Outros"},
         "generos": {"pr": {"nome": "Rock progressivo", "familia": "prog"}, "sa": {"nome": "Samba", "familia": "mpb"},
@@ -24,78 +26,79 @@ def uts(s):
     return int(datetime.strptime(s, "%Y-%m-%d %H:%M").replace(tzinfo=c.FUSO).timestamp())
 
 
-class ApiFalsa:
-    """Imita user.getRecentTracks: do mais novo ao mais antigo, com páginas."""
-    def __init__(self, linhas):
-        self.linhas, self.pedidos = sorted(linhas, reverse=True), []
-
-    def __call__(self, p):
-        self.pedidos.append(p)
-        v = [x for x in self.linhas if p.get("from", -1) < x[0] < p["to"]]
-        k, n = p["limit"], len(v)
-        pag = v[(p["page"] - 1) * k:p["page"] * k]
-        fx = [{"artist": {"#text": a}, "album": {"#text": al}, "name": t, "date": {"uts": str(u)}} for u, a, al, t in pag]
-        fx.insert(0, {"artist": {"#text": "Agora"}, "album": {"#text": ""}, "name": "Tocando", "@attr": {"nowplaying": "true"}})
-        return {"recenttracks": {"track": fx, "@attr": {"totalPages": str(-(-n // k)), "total": str(n)}}}
+def tocada(quando, artista, faixa, album="Disco"):
+    return {"played_at": quando, "track": {"name": faixa, "artists": [{"name": artista}, {"name": "Convidado"}], "album": {"name": album}}}
 
 
-class Importar(unittest.TestCase):
-    L = [(1_700_000_000 + 200 * i, f"A{i % 7}", "Disco, vol. \"1\"", f"Faixa {i}") for i in range(450)]
+class Spotify(unittest.TestCase):
+    def test_converter(self):
+        r = sp.converter({"items": [tocada("2026-12-22T10:00:01.987Z", "B", "2"), tocada("2026-12-22T09:00:00Z", "A", "1"),
+                                    {"played_at": "2026-12-22T08:00:00Z", "track": None}]})
+        self.assertEqual(r, [(1797930000, "A", "Disco", "1"), (1797933601, "B", "Disco", "2")])
 
-    def buscar(self, api, desde=0, ate=2_000_000_000):
-        return im.buscar("u", "k", desde, ate, pedir=api, dormir=lambda s: None)
+    def test_juntar(self):
+        L = [(i, "A", "", f"f{i}") for i in range(50)]
+        self.assertEqual(sp.juntar(L, L[10:]), (L, 0, False))
+        atrasada = (5, "B", "", "offline")
+        self.assertEqual(sp.juntar(L, [atrasada])[:2], (sorted(L + [atrasada]), 1))
+        novas = [(100 + i, "A", "", "x") for i in range(50)]
+        self.assertTrue(sp.juntar(L, novas)[2])
+        self.assertFalse(sp.juntar([], novas)[2])
 
-    def test_paginas(self):
-        api = ApiFalsa(self.L)
-        self.assertEqual(sorted(self.buscar(api)), self.L)
-        self.assertEqual(len(api.pedidos), 3)
-        self.assertNotIn("from", api.pedidos[0])
+    def test_codigo(self):
+        self.assertEqual(sp.codigo(" http://127.0.0.1:8888/callback?code=AQ-x_1&state=z "), "AQ-x_1")
+        self.assertEqual(sp.codigo("AQ"), "AQ")
+        for ruim in ("", "http://127.0.0.1:8888/callback?error=access_denied"):
+            with self.assertRaises(sp.ErroSpotify):
+                sp.codigo(ruim)
 
-    def test_limites_do_intervalo_entram(self):
-        r = self.buscar(ApiFalsa(self.L), self.L[100][0], self.L[110][0])
-        self.assertEqual(sorted(r), self.L[100:111])
-
-    def test_uma_faixa_sem_lista(self):
-        t = {"artist": {"#text": "A"}, "album": {"#text": ""}, "name": "T", "date": {"uts": "10"}}
-        r = self.buscar(lambda p: {"recenttracks": {"track": t, "@attr": {"totalPages": "1", "total": "1"}}})
-        self.assertEqual(r, [(10, "A", "", "T")])
-
-    def test_resposta_incompleta_e_recusada(self):
-        with self.assertRaises(im.ErroLastfm):
-            self.buscar(lambda p: {"recenttracks": {"track": [], "@attr": {"totalPages": "1", "total": "50"}}})
-
-    def test_juntar_repetido_nao_duplica_e_preserva_gemeos(self):
-        gem = self.L + [self.L[-1]]  # dois scrobbles idênticos no mesmo segundo são legítimos
-        self.assertEqual(im.juntar(gem, gem[400:], self.L[400][0]), sorted(gem))
-
-    def test_juntar_traz_atrasado_e_correcao(self):
-        corrigido = [(u, "Nome certo", al, t) for u, _, al, t in self.L[400:]] + [(self.L[420][0] + 5, "X", "", "Y")]
-        r = im.juntar(self.L, corrigido, self.L[400][0])
-        self.assertEqual((len(r), r[:400]), (451, self.L[:400]))
-
-    def test_api_vazia_nao_apaga(self):
-        with self.assertRaises(im.ErroLastfm):
-            im.juntar(self.L, [], self.L[400][0])
-
-    def test_tenta_de_novo_e_nao_mostra_a_chave(self):
-        chamadas = []
+    def test_tenta_de_novo_e_nao_mostra_segredo(self):
+        n = []
 
         def abrir(req, timeout):
-            chamadas.append(1)
-            if len(chamadas) == 1:
-                raise urllib.error.HTTPError(req.full_url, 503, "x", {}, io.BytesIO(b"fora"))
-            if len(chamadas) == 2:
-                return io.BytesIO(b'{"error":29,"message":"limite"}')
+            n.append(1)
+            if len(n) == 1:
+                raise urllib.error.HTTPError("u", 503, "x", {}, io.BytesIO(b""))
             return io.BytesIO(b'{"ok":1}')
-        self.assertEqual(im.pedir({"api_key": "SEGREDO"}, abrir, lambda s: None), {"ok": 1})
+        self.assertEqual(sp.pedir(None, abrir, lambda s: None), {"ok": 1})
 
         def recusa(req, timeout):
-            raise urllib.error.HTTPError(req.full_url, 403, "x", {}, io.BytesIO(b'{"error":10,"message":"Invalid API key"}'))
-        with self.assertRaises(im.ErroLastfm) as e:
-            im.pedir({"api_key": "SEGREDO"}, recusa, lambda s: None)
-        self.assertIn("Invalid API key", str(e.exception))
-        self.assertNotIn("SEGREDO", str(e.exception))
+            raise urllib.error.HTTPError("https://x/?t=SEGREDO", 400, "x", {}, io.BytesIO(b'{"error":"invalid_grant","error_description":"Refresh token revoked"}'))
+        with self.assertRaises(sp.ErroSpotify) as e:
+            sp.pedir(None, recusa, lambda s: None)
+        self.assertEqual(str(e.exception), "HTTP 400, Refresh token revoked")
 
+    def test_ciclo_completo(self):
+        """Autoriza, importa, repete sem duplicar e troca o token quando o Spotify manda outro."""
+        itens = [tocada("2026-12-22T09:00:00Z", "A", "1")]
+
+        def pedir(req):
+            if req.full_url == sp.RECENTES:
+                self.assertEqual(req.get_header("Authorization"), "Bearer acesso")
+                return {"items": itens}
+            corpo = req.data.decode()
+            if "authorization_code" in corpo:
+                return {"access_token": "acesso", "refresh_token": "R1"}
+            self.assertIn("refresh_token=R1" if len(itens) == 1 else "refresh_token=R2", corpo)
+            return {"access_token": "acesso", "refresh_token": "R2"} if len(itens) == 1 else {"access_token": "acesso"}
+        amb = {"SPOTIFY_CLIENT_ID": "id", "SPOTIFY_CLIENT_SECRET": "s3gredo", "SPOTIFY_RETORNO": "cod"}
+        with TemporaryDirectory() as d, patch.dict(os.environ, amb), patch.object(sp, "pedir", pedir), \
+                patch.object(sp, "TOKEN", Path(d) / "t.enc"), patch("builtins.print"), \
+                patch.object(sp, "ler_scrobbles", lambda: comum.ler_scrobbles(Path(d) / "s.csv")), \
+                patch.object(sp, "gravar_scrobbles", lambda L: comum.gravar_scrobbles(L, Path(d) / "s.csv")):
+            sp.autorizar()
+            self.assertNotIn("R1", sp.TOKEN.read_text())
+            sp.importar()
+            itens.append(tocada("2026-12-22T09:05:00Z", "B", "2"))
+            sp.importar()
+            sp.importar()
+            self.assertEqual([x[3] for x in comum.ler_scrobbles(Path(d) / "s.csv")], ["1", "2"])
+            os.environ["SPOTIFY_CLIENT_SECRET"] = "outro"
+            with self.assertRaises(sp.ErroSpotify):
+                sp.importar()
+
+
+class Arquivo(unittest.TestCase):
     def test_csv_ida_e_volta(self):
         L = [(1, 'Aspas "e", vírgula', "", "linha\nquebrada"), (2, "小野リサ", "Ç", "ã")]
         with TemporaryDirectory() as d:
