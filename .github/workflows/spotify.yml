@@ -16,7 +16,7 @@ concurrency:
   group: importacao
 
 env:
-  SPOTIFY_CLIENT_ID: ""
+  SPOTIFY_CLIENT_ID: ab3e07f339b94cdbbb92856d8fad7456 # público por natureza; o segredo é o Client Secret
   SPOTIFY_CLIENT_SECRET: ${{ secrets.SPOTIFY_CLIENT_SECRET }}
 
 defaults:
@@ -42,6 +42,7 @@ jobs:
             python3 scripts/spotify.py importar | tee -a "$GITHUB_STEP_SUMMARY"
           else
             echo "O Spotify ainda não foi conectado." | tee -a "$GITHUB_STEP_SUMMARY"
+            if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then python3 scripts/spotify.py testar | tee -a "$GITHUB_STEP_SUMMARY"; fi
           fi
 
       # A data muda uma vez por dia e garante um commit diário: sem commits por

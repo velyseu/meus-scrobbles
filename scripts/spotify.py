@@ -1,6 +1,7 @@
 """Guarda em dados/scrobbles.csv o que foi ouvido no Spotify.
 
 Uso:
+    python scripts/spotify.py testar      (confere o par Client ID e Client Secret)
     python scripts/spotify.py autorizar   (uma vez; lê SPOTIFY_RETORNO)
     python scripts/spotify.py importar
 
@@ -98,6 +99,11 @@ def autorizar():
     print("Spotify conectado.")
 
 
+def testar():
+    trocar({"grant_type": "client_credentials"})
+    print("Client ID e Client Secret conferem.")
+
+
 def converter(resposta):
     out = []
     for i in resposta.get("items", []):
@@ -131,7 +137,7 @@ def importar():
 
 
 if __name__ == "__main__":
-    acoes = {"autorizar": autorizar, "importar": importar}
+    acoes = {"testar": testar, "autorizar": autorizar, "importar": importar}
     if len(sys.argv) != 2 or sys.argv[1] not in acoes:
         sys.exit(__doc__)
     for v in ("SPOTIFY_CLIENT_ID", "SPOTIFY_CLIENT_SECRET"):
