@@ -36,6 +36,11 @@ class Spotify(unittest.TestCase):
                                     {"played_at": "2026-12-22T08:00:00Z", "track": None}]})
         self.assertEqual(r, [(1797930000, "A", "Disco", "1"), (1797933601, "B", "Disco", "2")])
 
+    def test_corte_e_inicio_da_faixa(self):
+        a, b = tocada("2026-12-22T09:00:00Z", "A", "1"), tocada("2026-12-22T10:00:00Z", "B", "2")
+        b["track"]["duration_ms"] = 180_400
+        self.assertEqual(sp.converter({"items": [a, b]}, 1797930000), [(1797933600 - 180, "B", "Disco", "2")])
+
     def test_juntar(self):
         L = [(i, "A", "", f"f{i}") for i in range(50)]
         self.assertEqual(sp.juntar(L, L[10:]), (L, 0, False))
@@ -83,7 +88,7 @@ class Spotify(unittest.TestCase):
             return {"access_token": "acesso", "refresh_token": "R2"} if len(itens) == 1 else {"access_token": "acesso"}
         amb = {"SPOTIFY_CLIENT_ID": "id", "SPOTIFY_CLIENT_SECRET": "s3gredo", "SPOTIFY_RETORNO": "cod"}
         with TemporaryDirectory() as d, patch.dict(os.environ, amb), patch.object(sp, "pedir", pedir), \
-                patch.object(sp, "TOKEN", Path(d) / "t.enc"), patch("builtins.print"), \
+                patch.object(sp, "TOKEN", Path(d) / "t.enc"), patch.object(sp, "FONTES", Path(d) / "f.json"), patch("builtins.print"), \
                 patch.object(sp, "ler_scrobbles", lambda: comum.ler_scrobbles(Path(d) / "s.csv")), \
                 patch.object(sp, "gravar_scrobbles", lambda L: comum.gravar_scrobbles(L, Path(d) / "s.csv")):
             sp.autorizar()
@@ -146,6 +151,12 @@ class Calcular(unittest.TestCase):
     def test_indicacao_some_quando_ja_foi_ouvida(self):
         g = next(g for g in self.D["genres"] if g["k"] == "pr")
         self.assertEqual([r[0] for r in g["recs"]], ["Gong"])
+
+    def test_indicacao_adotada_ignora_pontuacao(self):
+        m = {**MAPA, "indicacoes": {"pr": [["U.K.", "UK", "x", "Camel"], ["Gong", "You", "x", "Camel"]]}}
+        D = c.calcular(self.L + [(uts("2025-02-02 10:00"), "UK", "UK", "Alaska")], m)
+        self.assertEqual(D["adotadas"], [["UK", 1, "2025-02-02"]])
+        self.assertEqual([r[0] for g in D["genres"] for r in g["recs"]], ["Gong"])
 
     def test_medidas_a_mao(self):
         m = c.concentracao({"a": 1, "b": 1, "c": 1, "d": 1})

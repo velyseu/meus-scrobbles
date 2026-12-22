@@ -57,6 +57,11 @@ def top(it, n):
     return sorted(Counter(it).items(), key=lambda x: (-x[1], str(x[0])))[:n]
 
 
+def normal(nome):
+    """Nome sem caixa, espaços e pontuação: "U.K." e "UK" são o mesmo artista."""
+    return "".join(c for c in nome.casefold() if c.isalnum())
+
+
 def familias(ss, chaves):
     c = Counter(s.m for s in ss)
     return {k: c[k] for k in chaves}
@@ -157,14 +162,14 @@ def destaque(parte, total_art, n_total, minimo):
 
 
 def albuns_inteiros(ss):
-    """Dias em que se ouviu pelo menos 80% das faixas conhecidas de um álbum (7 ou mais)."""
+    """Dias em que se ouviu pelo menos 80% das faixas conhecidas de um álbum (5 ou mais)."""
     conhecidas, por_dia = defaultdict(set), defaultdict(set)
     for s in ss:
         if s.al:
             conhecidas[s.a, s.al].add(s.t)
             por_dia[s.a, s.al, s.dia].add(s.t)
     c = Counter((a, al) for (a, al, _), ts in por_dia.items()
-                if len(conhecidas[a, al]) >= 7 and len(ts) >= 0.8 * len(conhecidas[a, al]))
+                if len(conhecidas[a, al]) >= 5 and len(ts) >= 0.8 * len(conhecidas[a, al]))
     return {"total": sum(c.values()), "distinct": len(c),
             "top": [[*k, n, len(conhecidas[k])] for k, n in top(c.elements(), 12)]}
 
@@ -280,6 +285,14 @@ def calcular(linhas, mapa, agora=None):
                 g[campo(s.a, c)][s.a] += 1
         D[chave] = [[k, sum(v.values()), [list(x) for x in top(v.elements(), 3)]] for k, v in sorted(g.items())]
     D["countries"].sort(key=lambda x: -x[1])
+    com = [(s, int(campo(s.a, "decada"))) for s in ss if campo(s.a, "decada")]
+    D["meanEra"] = round(mean(d for _, d in com)) + 5 if com else None
+    D["pre90"] = r1(100 * sum(1 for _, d in com if d < 1990) / len(com)) if com else None
+    D["brYear"] = []
+    for y in anos:
+        p = [s for s in por_ano[y] if campo(s.a, "pais")]
+        if p:
+            D["brYear"].append([int(y), r1(100 * sum(1 for s in p if campo(s.a, "pais") == "Brasil") / len(p))])
 
     # Descobertas
     novos, ac = Counter(e.mes for e in estreia.values()), 0
@@ -332,6 +345,14 @@ def calcular(linhas, mapa, agora=None):
 
     # Gêneros e artistas ainda sem classificação (a rotina semanal cuida destes)
     D["genres"] = []
+    ouvidos = {normal(a): a for a in total}
+    D["adotadas"] = []
+    for rs in mapa.get("indicacoes", {}).values():
+        for r in rs:
+            a = ouvidos.get(normal(r[0]))
+            if a:
+                D["adotadas"].append([a, total[a], estreia[a].dia.isoformat()])
+    D["adotadas"].sort(key=lambda x: (-x[1], x[0]))
     for g, nome, fam, k, na in D["fine"]:
         if g == "no":
             continue
@@ -340,7 +361,7 @@ def calcular(linhas, mapa, agora=None):
         D["genres"].append({"k": g, "name": nome, "macro": fam, "n": k, "na": na, "share": r1(100 * k / n),
                             "top": [list(y) for y in top(c.elements(), 8)],
                             "low": [list(y) for y in top(c.elements(), None) if y[1] in (3, 4)][:10],
-                            "recs": [r for r in mapa.get("indicacoes", {}).get(g, []) if r[0] not in total],
+                            "recs": [r for r in mapa.get("indicacoes", {}).get(g, []) if normal(r[0]) not in ouvidos],
                             "first": x[0].dia.isoformat(), "peak": top((s.mes for s in x), 1)[0][0]})
     D["semGenero"] = [[a, k] for a, k in top(total.elements(), None) if a not in marcados and k >= 3]
     return D

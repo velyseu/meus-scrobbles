@@ -20,7 +20,7 @@ import urllib.parse
 import urllib.request
 from datetime import datetime
 
-from comum import RAIZ, gravar_scrobbles, ler_scrobbles
+from comum import FONTES, RAIZ, gravar_scrobbles, ler_scrobbles
 
 TOKEN = RAIZ / "dados" / "spotify-token.enc"
 RETORNO = "http://127.0.0.1:8888/callback"
@@ -104,12 +104,17 @@ def testar():
     print("Client ID e Client Secret conferem.")
 
 
-def converter(resposta):
+def converter(resposta, depois_de=0):
+    """Faixas terminadas após `depois_de`. O Spotify informa o fim de cada faixa; o
+    Last.fm, o início. Descontar a duração deixa as duas fontes no mesmo critério."""
     out = []
     for i in resposta.get("items", []):
         t = i.get("track")
         if t and t.get("artists"):
             uts = int(datetime.fromisoformat(i["played_at"].replace("Z", "+00:00")).timestamp())
+            if uts <= depois_de:
+                continue
+            uts -= round(t.get("duration_ms", 0) / 1000)
             out.append((uts, t["artists"][0]["name"], (t.get("album") or {}).get("name", ""), t["name"]))
     return sorted(out)
 
@@ -128,7 +133,9 @@ def importar():
     if r.get("refresh_token", velho) != velho:
         guardar_token(r["refresh_token"])
     d = pedir(urllib.request.Request(RECENTES, headers={"Authorization": "Bearer " + r["access_token"]}))
-    todos, n, perda = juntar(ler_scrobbles(), converter(d))
+    # Até o último scrobble do CSV vale o Last.fm; a folga cobre essa última faixa.
+    corte = json.loads(FONTES.read_text())["lastfm_ate"] + 600 if FONTES.exists() else 0
+    todos, n, perda = juntar(ler_scrobbles(), converter(d, corte))
     if n:
         gravar_scrobbles(todos)
     print(f"{n} faixas novas, {len(todos)} no total.")
