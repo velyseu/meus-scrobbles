@@ -13,13 +13,14 @@ RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ / "scripts"))
 import calcular as c
 import comum
+import curadoria as cu
+import imprensa as im
 import spotify as sp
 
 MAPA = {"familias": {"prog": "Progressivo", "mpb": "MPB", "other": "Outros"},
         "generos": {"pr": {"nome": "Rock progressivo", "familia": "prog"}, "sa": {"nome": "Samba", "familia": "mpb"},
                     "no": {"nome": "Ruído", "familia": "other"}},
-        "artistas": {"Camel": {"g": "pr", "decada": "1970", "pais": "Reino Unido"}, "Cartola": {"g": "sa"}},
-        "indicacoes": {"pr": [["Gong", "You", "x", "Camel"], ["Camel", "Mirage", "x", "Camel"]]}}
+        "artistas": {"Camel": {"g": "pr", "decada": "1970", "pais": "Reino Unido"}, "Cartola": {"g": "sa"}}}
 
 
 def uts(s):
@@ -148,16 +149,6 @@ class Calcular(unittest.TestCase):
         self.assertEqual(self.D["discYear"][1], [2025, 100.0, 1])
         self.assertEqual(self.D["disc"][-1][2], 4)
 
-    def test_indicacao_some_quando_ja_foi_ouvida(self):
-        g = next(g for g in self.D["genres"] if g["k"] == "pr")
-        self.assertEqual([r[0] for r in g["recs"]], ["Gong"])
-
-    def test_indicacao_adotada_ignora_pontuacao(self):
-        m = {**MAPA, "indicacoes": {"pr": [["U.K.", "UK", "x", "Camel"], ["Gong", "You", "x", "Camel"]]}}
-        D = c.calcular(self.L + [(uts("2025-02-02 10:00"), "UK", "UK", "Alaska")], m)
-        self.assertEqual(D["adotadas"], [["UK", 1, "2025-02-02"]])
-        self.assertEqual([r[0] for g in D["genres"] for r in g["recs"]], ["Gong"])
-
     def test_ultimos_30_dias_e_semanas(self):
         from datetime import timezone
         D = c.calcular(self.L, MAPA, datetime(2025, 2, 2, 1, tzinfo=timezone.utc))  # 1/2 às 22h em Brasília
@@ -165,7 +156,7 @@ class Calcular(unittest.TestCase):
         self.assertEqual(D["semanas"][0], ["2024-01-01", 4, "prog", "Camel", 2])
         self.assertEqual(sum(s[1] for s in D["semanas"]), 5)
         self.assertEqual(D["semana"]["desde"], "2025-01-27")
-        self.assertEqual([r[0] for r in D["semana"]["itens"]], ["Gong"])
+        self.assertEqual(D["months"][0]["h"][10:13], [sum(1 for l in self.L[:4] if datetime.fromtimestamp(l[0], c.FUSO).hour == h) for h in (10, 11, 12)])
 
     def test_medidas_a_mao(self):
         m = c.concentracao({"a": 1, "b": 1, "c": 1, "d": 1})
@@ -183,6 +174,92 @@ class Calcular(unittest.TestCase):
 
     def test_um_scrobble_so(self):
         json.dumps(c.calcular(self.L[:1], MAPA))
+
+
+class Curadoria(unittest.TestCase):
+    def test_nomes_equivalentes(self):
+        self.assertEqual(cu.chave("U.K."), cu.chave("UK"))
+        self.assertEqual(cu.chave("Jorge Ben Jor"), cu.chave("Jorge Ben"))
+        self.assertEqual(cu.chave_disco("A Tabua De Esmeralda"), cu.chave_disco("A Tábua de Esmeralda"))
+        self.assertEqual(cu.chave_disco("Paranoid (2009 Remastered Version)"), cu.chave_disco("Paranoid"))
+        self.assertEqual(cu.chave_disco("Abbey Road - 2019 Remaster"), "abbeyroad")
+        self.assertNotEqual(cu.chave_disco("Os Mutantes"), cu.chave_disco("Mutantes"))
+        for lista, spotify, artista, ano, igual in [
+            ("Tim Maia Racional, Vol. 1", "Racional (Vol 1)", "Tim Maia", 1975, True),
+            ("Tim Maia Racional, Vol. 1", "Racional (Vol 2)", "Tim Maia", 1975, False),
+            ("Tim Maia", "Tim Maia 1971", "Tim Maia", 1971, True),
+            ("Tim Maia", "Tim Maia 1971", "Tim Maia", 1970, False),
+            ("A Dança da Solidão", "Danca Da Solidao", "Paulinho da Viola", 1972, True),
+            ("Muito - Dentro da Estrela Azulada", "Muito (Dentro da Estrela Azulada)", "Caetano Veloso", 1978, True),
+            ("Untitled ", "Led Zeppelin IV (Deluxe Edition)", "Led Zeppelin", 1971, True),
+            ("Os Mutantes", "Mutantes", "Os Mutantes", 1968, False)]:
+            self.assertEqual(bool(cu.formas(lista, artista, ano) & cu.formas(spotify, artista)), igual, (lista, spotify))
+        self.assertIn(cu.chave("Lô Borges"), cu.chaves_artista("Milton Nascimento and Lô Borges"))
+
+    def test_cruzamento_e_semana(self):
+        L = [(uts("2024-01-01 10:00") + 200 * i, a, al, f"f{i}") for i, (a, al) in enumerate(
+            [("Lô Borges", "Clube da Esquina")] * 3 + [("Camel", "Mirage (Deluxe)")] + [("Caetano Veloso", "Caetano Veloso")] * 3)]
+        ss = c.preparar(L, MAPA)
+        lista = {"id": "x", "nome": "X", "de": "Y", "ano": 2020, "sobre": "", "url": "", "fam": "br", "itens": [
+            [1, "Milton Nascimento and Lô Borges", "Clube da Esquina", 1972], [2, "Camel", "Mirage", 1974],
+            [3, "Caetano Veloso", "Caetano Veloso", 1968], [4, "Caetano Veloso", "Caetano Veloso", 1969], [5, "Gong", "You", 1974]]}
+        r = cu.cruzar([lista], cu.Acervo(ss))
+        self.assertEqual([i[4] for i in r[0]["itens"]], [cu.OUVIDO, cu.COMECADO, cu.DUVIDA, cu.DUVIDA, cu.NAO_OUVIDO])
+        s = cu.discos_da_semana(r, {"br": 1}, date(2026, 12, 21))
+        self.assertEqual(s["itens"], [["Gong", "You", 1974, [["x", 5]], 0]])
+
+    def test_banca_so_recomenda_quem_cita(self):
+        base = {"f": "F", "l": "pt", "k": "texto", "q": "", "d": "2026-12-20T10:00+00:00", "tit": []}
+        it = [{**base, "t": "Novo – Disco", "u": "https://a", "a": "Novo", "al": "Disco", "c": ["Camel", "Novo"]},
+              {**base, "t": "Outro – Disco", "u": "https://b", "a": "Outro", "al": "Disco", "c": []},
+              {**base, "t": "Camel – Mirage", "u": "https://c", "a": "Camel", "al": "Mirage", "c": ["Camel"], "tit": ["Camel"]}]
+        b = cu.banca({"lido": "x", "itens": it}, {"Camel": 50}, datetime.fromisoformat("2026-12-22T10:00+00:00"))
+        self.assertEqual([(x["a"], x["c"]) for x in b["discos"]], [("Novo", ["Camel"])])
+        self.assertEqual([x["u"] for x in b["sobre"]], ["https://c"])
+
+
+class Imprensa(unittest.TestCase):
+    CIT = im.Citacoes(["Yes", "Genesis", "King Crimson", "The Clash", "Queen", "Nirvana", "X"])
+
+    def test_nomes_ambiguos_so_em_enumeracao(self):
+        f = self.CIT.no_texto
+        self.assertEqual(f("Yes, it is a queen of a record. X marks the spot."), [])
+        self.assertEqual(sorted(f("fans of Yes, Genesis and King Crimson")), ["Genesis", "King Crimson", "Yes"])
+        self.assertEqual(f("A genesis of sorts", ["Genesis"]), ["Genesis"])
+        self.assertEqual(f("os Nirvanas da vida"), [])
+
+    def test_titulo_em_maiusculas(self):
+        self.assertEqual(sorted(self.CIT.no_titulo("HOJE na MÚSICA: THE CLASH, NIRVANA")), ["Nirvana", "The Clash"])
+
+    def test_disco_do_titulo(self):
+        g = im.disco_do_titulo
+        self.assertEqual(g("Mindwork – Adrift [Things You Might Have Missed 2026]", ""), ("Mindwork", "Adrift"))
+        self.assertEqual(g("Crítica | Harmony Index: “Lights On”", ""), ("Harmony Index", "Lights On"))
+        self.assertEqual(g("Isobel - scarlet ALBUM REVIEW", "The Needle Drop"), ("Isobel", "scarlet"))
+        self.assertEqual(g("Morphine, “Cocoon”", ""), ("Morphine", "Cocoon"))
+        self.assertEqual(g("The Best Jazz of 2026", ""), (None, None))
+
+    def test_atualizar(self):
+        agora = datetime.fromisoformat("2026-12-22T12:00+00:00")
+        xml = b"""<rss><channel>%s</channel></rss>""" % b"".join(
+            b"<item><title>Novo \xe2\x80\x93 Disco %d</title><link>https://x/%d</link><pubDate>%s</pubDate><category>M\xc3\xbasica</category>"
+            b"<description>lembra King Crimson &lt;b&gt;e&lt;/b&gt; Genesis</description></item>" % (i, i, d)
+            for i, d in enumerate([b"Mon, 21 Dec 2026 10:00:00 +0000", b"Mon, 01 Jun 2026 10:00:00 +0000"]))
+        def pegar(u):
+            if u == "https://ruim":
+                raise urllib.error.URLError("fora do ar")
+            return xml
+        feeds = [("Boa", "pt", "texto", "https://boa", "^música$", None, False), ("Ruim", "pt", "texto", "https://ruim", None, None, False)]
+        with patch.object(im, "pegar", pegar):
+            d, n = im.atualizar({}, ["King Crimson", "Genesis"], agora, feeds)
+            self.assertEqual((n, d["falhas"], len(d["itens"])), (1, ["Ruim (URLError)"], 1))
+            self.assertEqual((d["itens"][0]["a"], sorted(d["itens"][0]["c"])), ("Novo", ["Genesis", "King Crimson"]))
+            self.assertNotIn("lembra", json.dumps(d))  # o texto da resenha não é guardado
+            self.assertEqual(im.atualizar(d, ["King Crimson"], agora, feeds)[1], 0)  # sem repetir
+
+    def test_so_o_corpo_do_texto(self):
+        p = '<p>%s</p><div class="entry-content"><p>%s</p></div><div class="related"><p>%s</p></div>' % tuple(k * 100 for k in "abc")
+        self.assertEqual(im.paragrafos(p), "b" * 100)
 
 
 class DadosReais(unittest.TestCase):

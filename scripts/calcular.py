@@ -6,14 +6,14 @@ totais, mas fica fora de rankings, gêneros e medidas de diversidade.
 """
 import json
 import math
-import random
 import re
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta, timezone
 from statistics import mean, median
 from zoneinfo import ZoneInfo
 
-from comum import GENEROS, SAIDA, gravar_texto, ler_scrobbles
+from comum import GENEROS, IMPRENSA, LISTAS, SAIDA, gravar_texto, ler_scrobbles
+from curadoria import montar
 
 FUSO = ZoneInfo("America/Sao_Paulo")
 MIN_POR_FAIXA = 3.5
@@ -56,11 +56,6 @@ def preparar(linhas, mapa):
 def top(it, n):
     """Mais frequentes; empates em ordem alfabética, para o resultado não oscilar."""
     return sorted(Counter(it).items(), key=lambda x: (-x[1], str(x[0])))[:n]
-
-
-def normal(nome):
-    """Nome sem caixa, espaços e pontuação: "U.K." e "UK" são o mesmo artista."""
-    return "".join(c for c in nome.casefold() if c.isalnum())
 
 
 def familias(ss, chaves):
@@ -189,27 +184,7 @@ def semanas(ss, fam_art):
     return out
 
 
-def sorteio_da_semana(D, ss, hoje, quantos=5):
-    """Indicações da semana: gêneros sorteados com peso no que se ouviu nos últimos 90 dias.
-    A semente é a semana, então a lista só muda na segunda-feira."""
-    seg = hoje - timedelta(days=hoje.weekday())
-    rnd = random.Random(seg.isoformat())
-    peso = Counter(s.g for s in ss if s.g and seg - timedelta(days=90) <= s.dia < seg)
-    livres = {g["k"]: list(g["recs"]) for g in D["genres"] if g["recs"]}
-    nomes = {g["k"]: g["name"] for g in D["genres"]}
-    out = []
-    while livres and len(out) < quantos:
-        ks = sorted(livres)
-        k = rnd.choices(ks, [peso[x] + 1 for x in ks])[0]
-        r = livres[k].pop(rnd.randrange(len(livres[k])))
-        out.append([*r, nomes[k]])
-        peso[k] //= 4  # favorece a variedade
-        if not livres[k]:
-            del livres[k]
-    return {"desde": seg.isoformat(), "itens": out}
-
-
-def calcular(linhas, mapa, agora=None):
+def calcular(linhas, mapa, agora=None, listas=(), imprensa=None):
     agora = agora or datetime.now(timezone.utc)
     todos = preparar(sorted(linhas), mapa)
     ss = [s for s in todos if not s.ruido]
@@ -247,7 +222,8 @@ def calcular(linhas, mapa, agora=None):
         g = grupos.get(m, [])
         t3 = [list(x) for x in top((s.a for s in g if not s.ruido), 3)]
         D["months"].append({"m": m, "n": len(g), "top": t3[0] if t3 else None, "top3": t3,
-                            "tm": fam_art[t3[0][0]] if t3 else None, "g": familias(g, fams)})
+                            "tm": fam_art[t3[0][0]] if t3 else None, "g": familias(g, fams),
+                            "h": [Counter(s.h for s in g)[h] for h in range(24)]})
     tri = defaultdict(list)
     for s in todos:
         tri[f"{s.ano} T{(s.dia.month + 2) // 3}"].append(s)
@@ -378,16 +354,8 @@ def calcular(linhas, mapa, agora=None):
         c = Counter(s.a for s in por_ano[y])
         D["math"]["years"].append([int(y), r1(math.exp(entropia(c))), len(c), r1(100 * max(c.values()) / len(por_ano[y]))])
 
-    # Gêneros e artistas ainda sem classificação (a rotina semanal cuida destes)
+    # Gêneros e artistas ainda sem classificação 
     D["genres"] = []
-    ouvidos = {normal(a): a for a in total}
-    D["adotadas"] = []
-    for rs in mapa.get("indicacoes", {}).values():
-        for r in rs:
-            a = ouvidos.get(normal(r[0]))
-            if a:
-                D["adotadas"].append([a, total[a], estreia[a].dia.isoformat()])
-    D["adotadas"].sort(key=lambda x: (-x[1], x[0]))
     for g, nome, fam, k, na in D["fine"]:
         if g == "no":
             continue
@@ -396,11 +364,11 @@ def calcular(linhas, mapa, agora=None):
         D["genres"].append({"k": g, "name": nome, "macro": fam, "n": k, "na": na, "share": r1(100 * k / n),
                             "top": [list(y) for y in top(c.elements(), 8)],
                             "low": [list(y) for y in top(c.elements(), None) if y[1] in (3, 4)][:10],
-                            "recs": [r for r in mapa.get("indicacoes", {}).get(g, []) if normal(r[0]) not in ouvidos],
                             "first": x[0].dia.isoformat(), "peak": top((s.mes for s in x), 1)[0][0]})
     hoje = agora.astimezone(FUSO).date()
     D["semanas"] = semanas(ss, fam_art)
-    D["semana"] = sorteio_da_semana(D, ss, hoje)
+    brasileiros = {a for a in total if campo(a, "pais") == "Brasil"}
+    montar(D, ss, listas, imprensa or {}, brasileiros, total, agora, hoje)
     D["recentes"] = [[s.a, s.t, s.al, s.dt.strftime("%Y-%m-%d %H:%M")] for s in ss[-15:][::-1]]
     ini = hoje - timedelta(days=29)
     u = [s for s in ss if s.dia >= ini]
@@ -416,7 +384,8 @@ def calcular(linhas, mapa, agora=None):
 
 
 def main():
-    D = calcular(ler_scrobbles(), json.loads(GENEROS.read_text(encoding="utf-8")))
+    ler = lambda p, vazio: json.loads(p.read_text(encoding="utf-8")) if p.exists() else vazio
+    D = calcular(ler_scrobbles(), ler(GENEROS, None), listas=ler(LISTAS, []), imprensa=ler(IMPRENSA, {}))
     gravar_texto(SAIDA, json.dumps(D, ensure_ascii=False, separators=(",", ":")))
     m = D["meta"]
     print(f"{m['n']} scrobbles, {m['artists']} artistas, {m['coverage']}% com gênero, até {m['last']}.")

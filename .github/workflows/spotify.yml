@@ -6,7 +6,7 @@ on:
     - cron: "17 */2 * * *" # de duas em duas horas: 50 faixas são umas 3 horas de música
   push:
     branches: [main]
-    paths: ["site/**", "scripts/**", "dados/generos.json", ".github/workflows/spotify.yml"]
+    paths: ["site/**", "scripts/**", "dados/generos.json", "dados/listas.json", ".github/workflows/spotify.yml"]
   workflow_dispatch:
     inputs:
       retorno:
@@ -56,6 +56,13 @@ jobs:
             echo "O Spotify ainda não foi conectado." | tee -a "$GITHUB_STEP_SUMMARY"
             if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then python3 scripts/spotify.py testar | tee -a "$GITHUB_STEP_SUMMARY"; fi
           fi
+
+      # Revistas, blogs e canais: no máximo uma leitura por dia. Se falhar, vale a anterior.
+      - name: Ler a imprensa
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 4
+        run: python3 scripts/imprensa.py | tee -a "$GITHUB_STEP_SUMMARY"
 
       # A data muda uma vez por dia e garante um commit diário: sem commits por
       # 60 dias, o GitHub desliga agendamentos em repositórios públicos.
