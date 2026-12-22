@@ -1,8 +1,12 @@
 name: Importar do Spotify
+# Importa as faixas novas e republica o app.
 
 on:
   schedule:
     - cron: "17 */2 * * *" # de duas em duas horas: 50 faixas são umas 3 horas de música
+  push:
+    branches: [main]
+    paths: ["site/**", "scripts/**", "dados/generos.json", ".github/workflows/spotify.yml"]
   workflow_dispatch:
     inputs:
       retorno:
@@ -11,6 +15,8 @@ on:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
 concurrency:
   group: importacao
@@ -27,8 +33,14 @@ jobs:
   importar:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      pages: ${{ steps.app.outputs.pages }}
     steps:
       - uses: actions/checkout@v7
+
+      - name: Testes
+        if: ${{ github.event_name == 'push' }}
+        run: python3 -m unittest discover -s testes
 
       - name: Conectar ao Spotify
         if: ${{ inputs.retorno }}
@@ -59,3 +71,29 @@ jobs:
           git commit -m "Importação de $(TZ=America/Sao_Paulo date '+%d/%m/%Y %Hh%M')"
           git pull --rebase
           git push
+
+      # O site só pode ser publicado depois de ligar o GitHub Pages nas configurações.
+      - name: Preparar o app
+        id: app
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 scripts/calcular.py | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "pages=$(gh api "repos/$GITHUB_REPOSITORY" --jq .has_pages)" | tee -a "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-pages-artifact@v5
+        if: ${{ steps.app.outputs.pages == 'true' }}
+        with:
+          path: site
+
+  publicar:
+    needs: importar
+    if: ${{ needs.importar.outputs.pages == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.p.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: p

@@ -136,7 +136,7 @@ class Calcular(unittest.TestCase):
         self.assertEqual((s.dia, s.h), (date(2018, 12, 31), 22))
 
     def test_sessoes(self):
-        self.assertEqual(self.D["rec"]["sessions"], 4)
+        self.assertEqual(self.D["rec"]["sessions"], 5)  # o ruído também conta como sessão
         self.assertEqual(self.D["rec"]["longSess"][2], 2)
 
     def test_meses_vazios_aparecem(self):
@@ -157,6 +157,15 @@ class Calcular(unittest.TestCase):
         D = c.calcular(self.L + [(uts("2025-02-02 10:00"), "UK", "UK", "Alaska")], m)
         self.assertEqual(D["adotadas"], [["UK", 1, "2025-02-02"]])
         self.assertEqual([r[0] for g in D["genres"] for r in g["recs"]], ["Gong"])
+
+    def test_ultimos_30_dias_e_semanas(self):
+        from datetime import timezone
+        D = c.calcular(self.L, MAPA, datetime(2025, 2, 2, 1, tzinfo=timezone.utc))  # 1/2 às 22h em Brasília
+        self.assertEqual((D["ult30"]["desde"], D["ult30"]["n"], D["ult30"]["novos"]), ("2025-01-03", 1, [["Nova", 1]]))
+        self.assertEqual(D["semanas"][0], ["2024-01-01", 4, "prog", "Camel", 2])
+        self.assertEqual(sum(s[1] for s in D["semanas"]), 5)
+        self.assertEqual(D["semana"]["desde"], "2025-01-27")
+        self.assertEqual([r[0] for r in D["semana"]["itens"]], ["Gong"])
 
     def test_medidas_a_mao(self):
         m = c.concentracao({"a": 1, "b": 1, "c": 1, "d": 1})

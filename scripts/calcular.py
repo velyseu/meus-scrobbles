@@ -6,6 +6,7 @@ totais, mas fica fora de rankings, gêneros e medidas de diversidade.
 """
 import json
 import math
+import random
 import re
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta, timezone
@@ -174,6 +175,40 @@ def albuns_inteiros(ss):
             "top": [[*k, n, len(conhecidas[k])] for k, n in top(c.elements(), 12)]}
 
 
+def semanas(ss, fam_art):
+    """Uma linha por semana (segunda a domingo), inclusive as vazias."""
+    g = defaultdict(list)
+    for s in ss:
+        g[s.dia - timedelta(days=s.wd)].append(s)
+    out, d, fim = [], min(g), max(g)
+    while d <= fim:
+        x = g.get(d, [])
+        a = top((s.a for s in x), 1)
+        out.append([d.isoformat(), len(x), *([fam_art[a[0][0]], *a[0]] if a else [None, None, 0])])
+        d += timedelta(days=7)
+    return out
+
+
+def sorteio_da_semana(D, ss, hoje, quantos=5):
+    """Indicações da semana: gêneros sorteados com peso no que se ouviu nos últimos 90 dias.
+    A semente é a semana, então a lista só muda na segunda-feira."""
+    seg = hoje - timedelta(days=hoje.weekday())
+    rnd = random.Random(seg.isoformat())
+    peso = Counter(s.g for s in ss if s.g and seg - timedelta(days=90) <= s.dia < seg)
+    livres = {g["k"]: list(g["recs"]) for g in D["genres"] if g["recs"]}
+    nomes = {g["k"]: g["name"] for g in D["genres"]}
+    out = []
+    while livres and len(out) < quantos:
+        ks = sorted(livres)
+        k = rnd.choices(ks, [peso[x] + 1 for x in ks])[0]
+        r = livres[k].pop(rnd.randrange(len(livres[k])))
+        out.append([*r, nomes[k]])
+        peso[k] //= 4  # favorece a variedade
+        if not livres[k]:
+            del livres[k]
+    return {"desde": seg.isoformat(), "itens": out}
+
+
 def calcular(linhas, mapa, agora=None):
     agora = agora or datetime.now(timezone.utc)
     todos = preparar(sorted(linhas), mapa)
@@ -241,7 +276,7 @@ def calcular(linhas, mapa, agora=None):
     for s in ss:
         por_dia[s.dia].append(s)
     seq, buraco = sequencias(od)
-    sess = sessoes(ss)
+    sess = sessoes(todos)
     longa = max(sess, key=lambda x: (x[-1].uts - x[0].uts, len(x)))
     D["rec"] = {"bestDay": [[d.isoformat(), k, [list(x) for x in top((s.a for s in por_dia[d]), 3)]]
                             for d, k in top((s.dia for s in ss), 5)],
@@ -363,6 +398,19 @@ def calcular(linhas, mapa, agora=None):
                             "low": [list(y) for y in top(c.elements(), None) if y[1] in (3, 4)][:10],
                             "recs": [r for r in mapa.get("indicacoes", {}).get(g, []) if normal(r[0]) not in ouvidos],
                             "first": x[0].dia.isoformat(), "peak": top((s.mes for s in x), 1)[0][0]})
+    hoje = agora.astimezone(FUSO).date()
+    D["semanas"] = semanas(ss, fam_art)
+    D["semana"] = sorteio_da_semana(D, ss, hoje)
+    D["recentes"] = [[s.a, s.t, s.al, s.dt.strftime("%Y-%m-%d %H:%M")] for s in ss[-15:][::-1]]
+    ini = hoje - timedelta(days=29)
+    u = [s for s in ss if s.dia >= ini]
+    D["ult30"] = {"desde": ini.isoformat(), "n": len(u),
+                  "antes": sum(1 for s in ss if ini - timedelta(days=30) <= s.dia < ini),
+                  "artists": [list(x) for x in top((s.a for s in u), 15)],
+                  "albums": [[*k, k2] for k, k2 in top(((s.a, s.al) for s in u if s.al), 15)],
+                  "tracks": [[*k, k2] for k, k2 in top(((s.a, s.t) for s in u), 15)],
+                  "ua": len({s.a for s in u}), "ut": len({(s.a, s.t) for s in u}),
+                  "novos": [[a, total[a]] for a in sorted((a for a, e in estreia.items() if e.dia >= ini), key=lambda a: (-total[a], a))]}
     D["semGenero"] = [[a, k] for a, k in top(total.elements(), None) if a not in marcados and k >= 3]
     return D
 
