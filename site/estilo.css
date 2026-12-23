@@ -148,14 +148,14 @@ svg text { fill: var(--fraca); font-size: 13px }
 .solta a { text-underline-offset: 3px; text-decoration-color: var(--metal) }
 .solta small { display: block; color: var(--fraca); font-size: .92rem; margin-top: 2px }
 
-/* Relatórios: a fita cassete */
-:root { --k7: #242422 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --k7: #3d3d3a } }
-.k7 { position: relative; margin-bottom: 14px }
-.k7 text { fill: #1a1a18; font-weight: 650; font-size: 18.5px }
-.k7 text + text { font-weight: 450; font-size: 16px }
-.k7 .toca { inset: 0; width: auto; aspect-ratio: auto; border-radius: 14px }
-.bobina { position: absolute; width: 8.4746%; aspect-ratio: 1; top: 47.1%; pointer-events: none }
+/* Relatórios: o toca-discos na mesa. As medidas vêm de MESA, em app.js. */
+:root { --madeira: #c2976a }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --madeira: #86603d } }
+.mesa { position: relative; overflow: hidden }
+.mesa .roda { left: 8.5650%; top: 17.8103%; width: 41.4915% }
+.mesa .toca { left: 6.6441%; top: 14.8793%; width: 45.3333% }
+.titulo { margin-bottom: 16px }
+.titulo h2 { font-size: min(1.45rem, 5.9vw) }
 .quando { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; gap: 8px; margin-top: 8px; height: 48px }
 .quando.datas { grid-template-columns: 1fr 1fr }
 .quando .campo { margin: 0; text-align: center; text-align-last: center; padding: 0 12px; background: var(--painel) }
