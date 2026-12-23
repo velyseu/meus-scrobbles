@@ -1,6 +1,6 @@
 // Rede primeiro; a cópia guardada entra quando não há internet, quando o servidor falha ou depois de 4 segundos.
-const CACHE = "scrobbles-14";
-const BASE = ["./", "estilo.css", "comum.js", "disco.js", "telas.js", "dados.json", "diario.json", "manifest.webmanifest", "capa-192.png", "fontes/schibsted.woff2"];
+const CACHE = "scrobbles-15";
+const BASE = ["./", "estilo.css", "comum.js", "som.js", "disco.js", "telas.js", "dados.json", "diario.json", "manifest.webmanifest", "capa-192.png", "fontes/schibsted.woff2"];
 self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE)).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("scrobbles-") && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {

@@ -27,8 +27,9 @@ function inicio() {
       <g id="corpo"></g></svg>
       <div class="roda"><div class="gira"><svg viewBox="-100 -100 200 200" aria-hidden="true"></svg></div></div>
       <svg class="cima" viewBox="0 0 354 264" aria-hidden="true"><circle cx="316" cy="44" r="19" fill="var(--prato)"/>
+      <text x="28" y="215" text-anchor="middle" style="font-size:12px;fill:var(--fraca)">som</text><g transform="translate(28 236)"><circle r="12.5" fill="var(--prato)" stroke="var(--metal)" stroke-width="1.5"/><path class="ponta" d="M0 -3V-9.5" stroke="var(--tinta)" stroke-width="2.6" stroke-linecap="round"/></g>
       <g transform="translate(316 44)"><g class="braco"><path d="M0 -16V188" stroke="var(--metal)" stroke-width="5" stroke-linecap="round"/><rect x="-7.5" y="-27" width="15" height="17" rx="2" fill="var(--tinta)"/><rect x="-6" y="183" width="12" height="24" rx="2" fill="#d9d9d3" stroke="#6d6d68"/></g><circle r="7" fill="var(--painel)" stroke="var(--metal)" stroke-width="2"/></g></svg>
-      <button type="button" class="toca"></button><button type="button" class="para" aria-label="Disco girando"></button></div>
+      <button type="button" class="toca"></button><button type="button" class="para" aria-label="Disco girando"></button><button type="button" class="volume" aria-label="Som"></button></div>
       <div class="placa"><div class="alvo"><p class="fraca um" id="q"></p><h2 id="a"></h2></div><div class="alvo"><p id="d"></p><p class="fraca um" id="c"></p></div></div>
       <div class="dial"><div class="fita" tabindex="0" role="slider" aria-label="Semana" aria-valuemin="0" aria-valuemax="${U}">${marcas}</div></div>
       <div class="par"><button type="button" class="bt" data-passo="-1">Anterior</button><button type="button" class="bt" data-passo="1">Seguinte</button></div>
@@ -39,7 +40,7 @@ function inicio() {
     + `<p class="virar"><a href="#contracapa">Ver a contracapa</a></p></div>`;
   const deck = $("#deck"), f = $(".fita"), braco = $(".braco"), toca = $(".toca"), para = $(".para"), lis = $$(".fixas li"), [volta, vai] = $$("[data-passo]");
   const achada = S.findIndex(s => s[0] === estado.semana), puxado = () => (f.scrollLeft - U * 12 - 6) * 2; // o dial empurra o disco com a mão
-  let i = achada < 0 ? U : achada, disco = null, desvio = 0, perto = null, depois = null;
+  let i = achada < 0 ? U : achada, disco = null, desvio = 0, perto = null, depois = null, aberta = false;
   /** Põe no prato o disco da semana. Os anéis e a cera vêm do diário; se ele ainda não abriu, entram assim que der. */
   const prensar = (artista, [nome, , ehCd, cores], ano) => {
     const al = diario && !ehCd ? indice(diario).disco.get(id(artista, nome)) : undefined, tem = al !== undefined;
@@ -56,7 +57,7 @@ function inicio() {
       if (d) { prensar(t[0], d, ano); if (!diario) abrirDiario().then(() => { if (deck.isConnected && disco === chave) prensar(t[0], d, ano); }).catch(() => {}); }
     }
     const pousado = d && !d[2] && !estado.parado; // o CD não usa agulha
-    braco.style.transform = `rotate(${(pousado ? anguloDoBraco(raioDoDia(segunda)) : DESCANSO).toFixed(2)}deg)`;
+    braco.style.transform = `rotate(${(pousado ? anguloDoBraco(raioDoDia(segunda)) : DESCANSO).toFixed(2)}deg)`; som.disco(!!pousado, aberta); aberta = true;
     deck.classList.toggle("parado", estado.parado); para.setAttribute("aria-pressed", !estado.parado);
     toca.disabled = !d; toca.setAttribute("aria-label", d?.[2] ? "Disco girando" : "Ver o disco de perto"); d?.[2] ? toca.setAttribute("aria-pressed", !estado.parado) : toca.removeAttribute("aria-pressed");
     fixar(lis, top.slice(1).map(x => [x[0], x[1], abre("artista", x[0])]));
@@ -65,9 +66,11 @@ function inicio() {
   const gira = () => { $(".roda").style.transform = `rotate(${(puxado() + desvio) % 360}deg)`; };
   const parar = () => { estado.parado = !estado.parado; diz(); };
   para.onclick = parar;
+  const bv = $(".volume"), mostraSom = () => { deck.classList.toggle("mudo", !som.ligado); bv.setAttribute("aria-pressed", som.ligado); };
+  bv.onclick = () => { som.ligar(!som.ligado); mostraSom(); }; mostraSom();
   toca.onclick = () => {
     const [, , [t], d] = S[i]; if (d[2]) return parar();
-    deck.classList.add("parado"); braco.style.transform = `rotate(${DESCANSO}deg)`;
+    deck.classList.add("parado"); braco.style.transform = `rotate(${DESCANSO}deg)`; som.disco(false, true);
     perto = lupa(deck, t[0], d[0], d[3], {
       nota: x => { $("#q").textContent = "Riscado na cera, ao lado do selo"; $("#c").textContent = x || "\u00a0"; },
       fim: ang => { // o disco volta a girar do ponto em que a mão o deixou
@@ -77,9 +80,9 @@ function inicio() {
     });
   };
   // Com o disco de perto, trocar de semana primeiro devolve a câmera ao lugar. O aviso de que rolou pode chegar depois de a tela já ser outra.
-  f.onscroll = () => { if (!f.isConnected) return; if (perto) return perto.sair(); const k = Math.max(0, Math.min(U, Math.round((f.scrollLeft - 6) / 12))); if (k !== i) { i = k; diz(); } gira(); };
+  f.onscroll = () => { if (!f.isConnected) return; if (perto) return perto.sair(); const k = Math.max(0, Math.min(U, Math.round((f.scrollLeft - 6) / 12))); if (k !== i) { i = k; som.dente(!!f.children[i].dataset.m); diz(); } gira(); };
   const por = () => { f.scrollLeft = i * 12 + 6; };
-  const passo = p => { if (perto) { depois = () => passo(p); return perto.sair(); } i = Math.max(0, Math.min(U, i + p)); por(); diz(); gira(); };
+  const passo = p => { if (perto) { depois = () => passo(p); return perto.sair(); } const de = i; i = Math.max(0, Math.min(U, i + p)); if (i !== de) som.dente(!!f.children[i].dataset.m); por(); diz(); gira(); };
   arrastar(f);
   volta.onclick = () => passo(-1); vai.onclick = () => passo(1);
   f.onkeydown = e => { const p = { ArrowLeft: -1, ArrowRight: 1, Home: -U, End: U }[e.key]; if (p) { e.preventDefault(); passo(p); } };
@@ -182,8 +185,9 @@ function tempo() {
     + [["jan", -163, 0], ["abr", -163, 90], ["jul", 173, 0], ["out", -163, -90]].map(([m, y, g]) => `<text y="${y}" text-anchor="middle" transform="rotate(${g})">${m}</text>`).join("")
     + `</svg>${agulha("agM", fim, fim, "Mês")}</div><div class="resto"><div class="leitura"><h2 class="um" id="mq"></h2><p class="fraca um" id="mn"></p></div><ol class="fixas"><li></li><li></li><li></li></ol><p class="lampada" id="lamp"></p></div>`;
   return [corpo, () => {
-    const svg = $("#sulco"), ano = $("#ano"), lamp = $("#lamp"), lis = $$(".fixas li"); let aceso = null, erro = "";
+    const svg = $("#sulco"), ano = $("#ano"), lamp = $("#lamp"), lis = $$(".fixas li"); let aceso = null, erro = "", antes = -1; const cheio = Math.max(...D.months.map(m => m.n));
     const diz = i => {
+      if (antes >= 0 && i !== antes) som.toca("sulco", D.months[i].n / cheio); antes = i;
       const m = D.months[i], y = m.m.slice(0, 4), c = D.years[y]?.albums[0]?.[5] || semCor, novos = D.disc.find(x => x[0] === m.m)?.[1];
       $$("[data-m]", svg).forEach(r => r.classList.toggle("agora", r.dataset.m === m.m));
       $("#selo").setAttribute("fill", c[0]); ano.textContent = y; ano.style.fill = tintaSobre(c[0], c[2], c[1]);
@@ -286,8 +290,8 @@ function generos() {
     $("#ga").textContent = faixas(f[2]); $("#gs").innerHTML = sub(k);
     $("#gq").innerHTML = Q.map(q => `<i style="--h:${(100 * q.g[f[0]] / q.n / mxq).toFixed(1)}%" title="${q.q}: ${pct(q.g[f[0]], q.n, 0)}"></i>`).join("");
   };
-  $$("[data-salto]").forEach(b => { b.onclick = () => diz(estado.familia + +b.dataset.salto); });
-  $("#cdg").onclick = e => { const b = $("#cdg").getBoundingClientRect(), x = e.clientX - b.left - b.width / 2, y = e.clientY - b.top - b.height / 2, g = ((Math.atan2(x, -y) * 180 / Math.PI - volta) % 360 + 360) % 360; diz(cortes.findIndex(([a, z]) => g >= a && g < z)); };
+  $$("[data-salto]").forEach(b => { b.onclick = () => { som.toca("cd"); diz(estado.familia + +b.dataset.salto); }; });
+  $("#cdg").onclick = e => { const b = $("#cdg").getBoundingClientRect(), x = e.clientX - b.left - b.width / 2, y = e.clientY - b.top - b.height / 2, g = ((Math.atan2(x, -y) * 180 / Math.PI - volta) % 360 + 360) % 360; som.toca("cd"); diz(cortes.findIndex(([a, z]) => g >= a && g < z)); };
   diz(Math.min(estado.familia, fams.length - 1)); requestAnimationFrame(() => requestAnimationFrame(() => $(".fatias")?.classList.add("anda")));
 }
 
@@ -316,7 +320,7 @@ function estacoes(discos) {
   /** Longe da estação, a voz some; em cima dela, volta inteira. */
   const sintonia = () => {
     const x = c.scrollLeft, daqui = cen(bs[at]), viz = bs[at + (daqui < x ? 1 : -1)], meio = viz ? Math.abs(cen(viz) - daqui) / 2 : 60;
-    $(".radio").style.setProperty("--chiado", Math.max(0, Math.min(1, (Math.abs(daqui - x) - 3) / (meio - 3))).toFixed(3));
+    const chiado = Math.max(0, Math.min(1, (Math.abs(daqui - x) - 3) / (meio - 3))); $(".radio").style.setProperty("--chiado", chiado.toFixed(3)); som.radio(chiado);
   };
   outra.onclick = () => { pos[F[at]] = (pos[F[at]] || 0) + 1; pinta(); };
   c.onscroll = () => { if (!c.isConnected) return; let m = 0; bs.forEach((b, j) => { if (Math.abs(cen(b) - c.scrollLeft) < Math.abs(cen(bs[m]) - c.scrollLeft)) m = j; }); diz(m); sintonia(); };
@@ -489,6 +493,7 @@ function contracapa() {
     + `<p class="fraca selinho">Edição nº ${num(dias)}, prensada em ${porExtenso(emBrasilia(D.atualizado))}, às ${hora}.<br>Disco é cultura.</p></div><div class="resto creditos">`
     + [["O toca-discos", "Toque no vinil para vê-lo de perto. Entre o último sulco e o selo está riscado o dia em que ele chegou aqui e a primeira faixa que tocou, e dá para riscar um recado no lugar. Toque no pé do braço para parar ou soltar o disco. A agulha anda da borda ao selo de janeiro a dezembro, e cada anel claro é uma semana do ano em que o disco tocou. De 1990 em diante os discos são CDs, e aí o braço descansa."],
       ["A estante", "Cada lombada é um disco, e as de pontas transparentes são CDs. A estante pode ser arrumada pela ordem de chegada, pelo ano ou pela cor. “Puxar um” sorteia um disco que não toca há mais de 30 dias."],
+      ["Os sons", "O botão no canto do toca-discos liga e desliga os sons, que são feitos na hora, sem gravação nenhuma. O estalo do vinil se repete a cada giro, e na espiral o mês em que você ouviu mais soa mais forte."],
       ["As cores", "Lembram as da capa de cada disco. Nenhuma capa é baixada. O que está branco ainda não tem cor."],
       ["A espiral", "A agulha começa na borda, em janeiro, e cada volta é um ano. Quanto mais comprido o risco, mais faixas naquela semana. O selo tem as cores do disco mais ouvido do ano. Um toque no nome de um artista acende só os riscos dele."],
       ["Os relatórios", "Os CDs são os cinco primeiros da lista. No relatório de um ano, cada risco do meio vinil é um dia, de janeiro, à esquerda, a dezembro, com a cor do disco que mais tocou nele."],
@@ -502,7 +507,7 @@ function contracapa() {
 const telas = { inicio, rankings, historia, generos, descobrir, relatorios, contracapa };
 const atual = () => Object.hasOwn(telas, location.hash.slice(1)) ? location.hash.slice(1) : "inicio";
 function mostrar(topo) {
-  const k = atual(); $("#tela").className = k === "historia" ? `${k} ${estado.parte}` : k; telas[k]();
+  const k = atual(); $("#tela").className = k === "historia" ? `${k} ${estado.parte}` : k; som.parar(); telas[k]();
   $$("nav a").forEach(a => a.hash === "#" + k ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   ponteiro(); if (topo) scrollTo(0, 0);
 }
@@ -513,6 +518,8 @@ function ponteiro() {
   requestAnimationFrame(() => requestAnimationFrame(() => p.classList.add("anda"))); // a primeira vez não corre
 }
 function manter(f) { const y = scrollY; f(); scrollTo(0, y); }
+/** O botão seco, em tudo o que se aperta e não tem som próprio. */
+document.addEventListener("click", e => { const b = e.target.closest("button, a[href^='#'], a.bt"); if (b && !b.disabled && !b.matches(".toca, .para, .volume, [data-passo], [data-salto], [data-abre], .encarte [data-fecha], .est button")) som.toca("botao"); }, true);
 document.addEventListener("click", e => {
   const p = s => e.target.closest(s), q = p("[data-abre]"), luz = p("[data-acende]"), b = p("[data-escolha] button"), g = p("[data-guarda]"), x = p("[data-dispensa]"), m = p("[data-mais]"), a = p("a[href^='#']");
   if (q) abrirEncarte(...JSON.parse(q.dataset.abre)).then(() => fecharJanela($("#busca"))); // o encarte cobre a busca antes de ela sair

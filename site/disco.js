@@ -67,6 +67,7 @@ function achar(d, tipo, artista, nome) {
 }
 function porEncarte(disco, papel, ehCd) {
   const cx = $("#encarte"); cx.classList.toggle("fica", cx.open); // já aberto, troca o conteúdo sem subir de novo
+  if (!cx.open || !$(".prosa.fraca", cx)) som.toca("sai", 0, .1); // o que estava carregando já fez o som
   cx.innerHTML = `<div class="sai${ehCd ? " cd" : ""}" data-fecha>${disco}</div><article class="papel" tabindex="-1"><button type="button" class="fecha" data-fecha aria-label="Fechar">${icone("M5 5l14 14M19 5L5 19")}</button>${papel}</article>`;
   abrirJanela(cx); $(".papel", cx).focus({ preventScroll: true });
 }

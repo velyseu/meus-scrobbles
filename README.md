@@ -5,7 +5,7 @@ Guarda o que eu ouço no Spotify e calcula as estatísticas do app.
 - `scripts/arrumar.py` conserta, só na hora das contas, o que o Last.fm registrou torto: faixas marcadas em dobro, artistas com duas grafias, discos homônimos e nomes de edição. As várias edições de um disco e as versões remasterizadas de uma gravação contam juntas. Um disco que o Spotify divide entre dois artistas, como o *Clube da Esquina*, volta a ser um só, e as faixas creditadas a um músico em vez da banda voltam para a banda. O CSV fica como veio.
 - `scripts/spotify.py` busca as últimas faixas a cada hora e guarda em `dados/scrobbles.csv`.
 - `scripts/calcular.py` gera `site/dados.json`, que o app lê. Não vai para o git: é refeito a cada rodada.
-- `site/` é o app, publicado no GitHub Pages a cada importação. Funciona sem internet depois de aberto uma vez. O código está em três arquivos: `comum.js` tem o que todas as telas usam, `disco.js` tem o disco, o encarte, a busca e a cera, e `telas.js` tem as telas.
+- `site/` é o app, publicado no GitHub Pages a cada importação. Funciona sem internet depois de aberto uma vez. O código está em quatro arquivos: `comum.js` tem o que todas as telas usam, `som.js` tem os sons, `disco.js` tem o disco, o encarte, a busca e a cera, e `telas.js` tem as telas.
 - `site/diario.json`, feito junto, tem o que tocou em cada dia. É dele que saem os encartes, a busca, a cera dos discos, os artistas acesos na espiral e os relatórios, tudo contado no próprio aparelho.
 - `scripts/importar_csv.py` carrega um CSV exportado do Last.fm.
 - `scripts/conferir.py` compara as contas com a página feita do Last.fm em 12/11/2026.
@@ -42,6 +42,10 @@ O ícone é um recorte do Rei Carmesim, que Barry Godber pintou para a parte de 
 As capas não são baixadas nem imitadas: entram só como cor. `dados/discos.json` tem uma linha por disco, com artista, disco, ano e três cores que lembram a capa (fundo, segunda cor e filete). Um disco sem cores fica branco. De 1990 em diante, o disco aparece como CD.
 
 Nada pode mudar de lugar quando um texto muda de tamanho: todo texto que varia tem espaço reservado. `testes/pulos.js` confere isso e também se cada título cabe na linha. Em janelas de 1000 pixels ou mais, o app muda de desenho: menu na lateral, aparelho na metade esquerda, listas na direita e os discos dos Rankings em pé. Esse limite está em `estilo.css` e em `larga()`, no `comum.js`, e `testes/computador.js` confere o desenho em cinco tamanhos.
+
+### Os sons
+
+Cada aparelho tem o seu: a agulha que pousa, o chiado do vinil, os dentes do dial, o rádio fora da estação, o disco saindo da capa, o CD procurando a faixa, os sulcos da espiral e os botões. O navegador faz todos na hora, em `som.js`, e nenhum arquivo é baixado. Começam desligados; o botão no canto do toca-discos liga, e o aparelho lembra. O estalo mais forte do vinil volta a cada 3,33 segundos, que é o giro a 18 rpm, e na espiral o mês com mais faixas soa mais forte. `testes/som.js` mede o que sai em cada gesto.
 
 ### O que está riscado na cera
 

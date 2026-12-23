@@ -132,6 +132,7 @@ function abrirJanela(cx) {
 }
 function fecharJanela(cx) {
   if (!cx.open || cx.classList.contains("indo")) return;
+  if (cx.matches(".encarte")) som.toca("guarda");
   if (calmo() || !cx.matches(".encarte")) return cx.close();
   cx.classList.add("indo"); setTimeout(() => { cx.classList.remove("indo"); cx.close(); }, 220);
 }
