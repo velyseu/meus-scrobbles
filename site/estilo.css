@@ -138,7 +138,8 @@ nav [aria-current] { color: var(--tinta); font-weight: 650 }
 /* Estante: lombadas de discos deitados */
 .arruma { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-top: 8px; height: 44px }
 .arruma label { white-space: nowrap; color: var(--fraca) }
-.arruma select { field-sizing: content; appearance: none; -webkit-appearance: none; height: 44px; font-weight: 600; color: var(--tinta); padding-right: 22px; background: var(--seta) no-repeat right center / 18px }
+.arruma select { field-sizing: content; appearance: none; -webkit-appearance: none; height: 44px; margin-left: -1px; padding: 0 22px 0 5px; border-radius: 10px; font-weight: 600; color: var(--tinta); background: var(--seta) no-repeat right center / 18px }
+.arruma select:focus-visible { outline-offset: -2px }
 .arruma option { background: var(--painel); color: var(--tinta) }
 .arruma button { height: 44px; flex: none; white-space: nowrap }
 .lupinha { width: 44px; height: 44px; border-radius: 50%; background: var(--bot, var(--painel)); display: grid; place-items: center }
@@ -298,6 +299,7 @@ dialog::backdrop { background: #000; opacity: .5 }
 @media (max-width: 355px) {
   nav a { font-size: .72rem; min-width: 44px }
   .arruma label span { position: absolute; clip-path: inset(50%) } /* só para quem ouve a tela */
+  .arruma select { margin-left: -5px }
   .radio .bt { font-size: .9rem; padding: 0 4px }
   .acoes { gap: 10px; font-size: .93rem }
   .acoes a { min-width: 44px }
