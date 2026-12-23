@@ -1,7 +1,144 @@
 {
-"lido": "2026-12-22T21:56+00:00",
-"falhas": [],
+"lido": "2026-12-23T19:03+00:00",
+"falhas": [
+"Bandcamp Daily (ParseError)"
+],
 "itens": [
+{
+"f": "Regis Tadeu",
+"l": "pt",
+"k": "video",
+"t": "Clint Eastwood Era Maior Que Você Imagina",
+"u": "https://www.youtube.com/watch?v=J_HYyiUt8q8",
+"q": "",
+"d": "2026-12-23T15:11+00:00",
+"a": null,
+"al": null,
+"tit": [],
+"c": []
+},
+{
+"f": "Angry Metal Guy",
+"l": "en",
+"k": "texto",
+"t": "Kaatayra – Caminhos de Água [Things You Might Have Missed 2026]",
+"u": "https://www.angrymetalguy.com/kaatayra-caminhos-de-agua-things-you-might-have-missed-2026/",
+"q": "Creeping Ivy",
+"d": "2026-12-23T14:09+00:00",
+"a": "Kaatayra",
+"al": "Caminhos de Água",
+"tit": [],
+"c": []
+},
+{
+"f": "Consultoria do Rock",
+"l": "pt",
+"k": "texto",
+"t": "Cinco Discos Para Conhecer: Quando Os Gigantes Brasileiros Se Reuniram",
+"u": "https://www.consultoriadorock.com/2026/12/23/quando-os-gigantes-brasileiros-se-reuniram/",
+"q": "Mairon",
+"d": "2026-12-23T11:00+00:00",
+"a": null,
+"al": null,
+"tit": [],
+"c": [
+"Caetano Veloso",
+"Gal Costa",
+"Gilberto Gil",
+"Maria Bethânia",
+"Alceu Valença",
+"Marisa Monte",
+"Tribalistas",
+"Zé Ramalho"
+]
+},
+{
+"f": "Música Instantânea",
+"l": "pt",
+"k": "texto",
+"t": "Crítica | Factory Floor: “One Trip”",
+"u": "https://musicainstantanea.com.br/critica-factory-floor-one-trip/?utm_source=rss&utm_medium=rss&utm_campaign=critica-factory-floor-one-trip",
+"q": "Cleber Facchi",
+"d": "2026-12-23T07:21+00:00",
+"a": "Factory Floor",
+"al": "One Trip",
+"tit": [],
+"c": []
+},
+{
+"f": "Música Instantânea",
+"l": "pt",
+"k": "texto",
+"t": "Ouça | Sault: “Untitled (Courage)”",
+"u": "https://musicainstantanea.com.br/ouca-sault-untitled-courage/?utm_source=rss&utm_medium=rss&utm_campaign=ouca-sault-untitled-courage",
+"q": "Cleber Facchi",
+"d": "2026-12-23T07:19+00:00",
+"a": "Ouça | Sault",
+"al": "Untitled (Courage)",
+"tit": [],
+"c": []
+},
+{
+"f": "The Needle Drop",
+"l": "en",
+"k": "video",
+"t": "Top 50 Albums of 2026",
+"u": "https://www.youtube.com/watch?v=k2KRC5aQFtc",
+"q": "",
+"d": "2026-12-23T05:54+00:00",
+"a": null,
+"al": null,
+"tit": [],
+"c": [
+"Charli xcx",
+"Denzel Curry",
+"Gorillaz",
+"Olivia Rodrigo"
+]
+},
+{
+"f": "Scream & Yell",
+"l": "pt",
+"k": "texto",
+"t": "Três discos portugueses: Manila, Cassete Pirata, Benjamin",
+"u": "https://screamyell.com.br/site/2026/12/23/tres-discos-portugueses-manila-cassete-pirata-benjamin/",
+"q": "Pedro Salgado",
+"d": "2026-12-23T04:47+00:00",
+"a": null,
+"al": null,
+"tit": [],
+"c": [
+"Los Hermanos"
+]
+},
+{
+"f": "Hits Perdidos",
+"l": "pt",
+"k": "texto",
+"t": "EPs Nacionais de 2026: 73 que Você Deveria Ouvir",
+"u": "https://hitsperdidos.com/2026/12/23/eps-nacionais-2026/?utm_source=rss&utm_medium=rss&utm_campaign=eps-nacionais-2026",
+"q": "Rafael Chioccarello",
+"d": "2026-12-23T04:34+00:00",
+"a": null,
+"al": null,
+"tit": [],
+"c": [
+"Sepultura"
+]
+},
+{
+"f": "The Needle Drop",
+"l": "en",
+"k": "video",
+"t": "TOP 5 POP ALBUMS OF 2026",
+"u": "https://www.youtube.com/shorts/esjpc1KSDXw",
+"q": "",
+"d": "2026-12-22T23:17+00:00",
+"a": null,
+"al": null,
+"tit": [],
+"c": []
+},
 {
 "f": "Regis Tadeu",
 "l": "pt",
