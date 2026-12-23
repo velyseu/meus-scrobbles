@@ -34,18 +34,18 @@ section > h2 + .fraca { margin-top: 4px }
 .aviso { background: var(--painel); border-radius: 14px; padding: 14px 18px; margin-bottom: 14px }
 
 /* Botões e seletores */
-.bt { height: 48px; white-space: nowrap; border-radius: 24px; background: var(--painel); font-weight: 600; display: grid; place-items: center; text-decoration: none; padding: 0 8px }
+.bt { height: 48px; white-space: nowrap; border-radius: 24px; background: var(--bot, var(--painel)); font-weight: 600; display: grid; place-items: center; text-decoration: none; padding: 0 8px }
 .bt:disabled { color: var(--linha) }
 .bt.cheio { background: var(--tinta); color: var(--chao) }
-.bt.cheio:disabled { background: var(--painel); color: var(--linha) }
+.bt.cheio:disabled { background: var(--bot, var(--painel)); color: var(--linha) }
 .bt[aria-pressed=true] { background: var(--tinta); color: var(--chao) }
 .par { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px }
 .seletor { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -18px; padding: 0 18px }
 .seletor::-webkit-scrollbar { display: none }
 .seletor + .seletor { margin-top: 8px }
-.seletor button { flex: 1 0 auto; height: 44px; padding: 0 10px; border-radius: 22px; background: var(--painel); font-size: .97rem; font-weight: 500 }
+.seletor button { flex: 1 0 auto; height: 44px; padding: 0 10px; border-radius: 22px; background: var(--bot, var(--painel)); font-size: .97rem; font-weight: 500 }
 .seletor [aria-pressed=true] { background: var(--tinta); color: var(--chao) }
-.campo { width: 100%; height: 48px; border-radius: 24px; background: var(--painel); padding: 0 18px; margin-top: 12px; font-weight: 600; text-overflow: ellipsis }
+.campo { width: 100%; height: 48px; border-radius: 24px; background: var(--bot, var(--painel)); padding: 0 18px; margin-top: 12px; font-weight: 600; text-overflow: ellipsis }
 select.campo { appearance: none; -webkit-appearance: none; padding-right: 44px; background: var(--painel) linear-gradient(var(--tinta), var(--tinta)) no-repeat right 24px center / 2px 18px }
 .campo option { background: var(--painel); color: var(--tinta) }
 
@@ -115,6 +115,7 @@ svg text { fill: var(--fraca); font-size: 13px }
 .fatos h3, .fatos p { font-size: .97rem; font-weight: 400; color: var(--fraca) }
 
 /* Tocador de CD */
+.cdp, .radio { --bot: var(--chao) }
 .cdp { padding: 18px }
 #cdg { position: relative; overflow: hidden; max-width: 300px; aspect-ratio: 1; margin: auto; cursor: pointer }
 #cdg svg { position: absolute; inset: 0 }
@@ -154,7 +155,7 @@ svg text { fill: var(--fraca); font-size: 13px }
 #kt { font-size: min(1.45rem, 5.9vw); margin-bottom: 16px }
 .quando { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; gap: 8px; margin-top: 8px; height: 48px }
 .quando.datas { grid-template-columns: 1fr 1fr }
-.quando .campo { margin: 0; text-align: center; text-align-last: center; padding: 0 12px; background: var(--painel) }
+.quando .campo { margin: 0; text-align: center; text-align-last: center; padding: 0 12px; background: var(--bot, var(--painel)) }
 .quando input { appearance: none; -webkit-appearance: none; font: inherit; font-size: 1rem; color: inherit; border: 0; display: flex; align-items: center; justify-content: center }
 .quando .bt { padding: 0 }
 .quando .bt svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round }
@@ -163,4 +164,94 @@ svg text { fill: var(--fraca); font-size: 13px }
 .linhas.num small { grid-column: 2 / -1 }
 .pos { color: var(--fraca) }
 .quando select:disabled { color: inherit; opacity: 1 }
+
+/* Computador: menu na lateral, aparelho à esquerda e listas à direita. O mesmo limite de larga(), em app.js. */
+@media (min-width: 1000px) {
+  body { padding: 0 0 0 148px }
+  main { max-width: none; padding: 0; min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; --lado: clamp(32px, 4vw, 76px) }
+  .carregando { grid-column: 1 / -1 }
+  h2 { font-size: 1.3rem }
+  .nota { font-size: .88rem; max-width: 68ch }
+
+  nav { inset: 0 auto 0 0; width: 148px; border: 0; border-right: 1px solid var(--linha); padding: 0 }
+  nav div { flex-direction: column; justify-content: center; height: 100%; margin: 0; padding: 0; background: repeating-linear-gradient(0deg, var(--vao) 0 1px, #0000 1px 12px) 0 0 / 7px 100% no-repeat }
+  nav a { flex: 0 0 min(72px, 15vh); height: auto; place-items: center start; padding: 0 0 0 34px; font-size: 1rem }
+  nav a::before { left: 0; top: 50%; width: 14px; height: 2px; margin: -1px 0 0 }
+  nav [aria-current]::before { width: 26px; height: 4px; margin: -2px 0 0 }
+
+  /* A metade do aparelho fica parada enquanto as listas correm */
+  .apar { grid-column: 1; grid-row: 1 / -1; position: sticky; top: 0; height: 100vh; overflow: hidden auto; scrollbar-width: thin; background: var(--painel); --bot: var(--prato); padding: 32px var(--lado); display: flex; flex-direction: column; justify-content: safe center }
+  .apar > * { flex: none; width: 100%; max-width: 900px; margin-inline: auto }
+  .apar .movel { background: none }
+  .apar .bt:disabled { color: var(--metal) }
+  .cdp, .radio { --bot: inherit; padding: 0 }
+  main > :not(h1, .apar) { grid-column: 2; margin-inline: var(--lado); max-width: 900px }
+  main > .aviso { margin: 32px var(--lado) 0; background: var(--painel) }
+  .resto { padding: 44px 0 }
+  .resto > section:first-child, .apar > section:first-of-type, .apar > .fatos { margin-top: 0 !important }
+
+  .seletor { margin: 0; padding: 0 }
+  .dial { margin-inline: 0 }
+  .fita, .est { cursor: grab; mask: linear-gradient(90deg, #0000, #000 9% 91%, #0000) }
+  .preso, .preso * { cursor: grabbing }
+  .bt, .seletor button { transition: background .12s }
+
+  .deck { width: clamp(240px, (100vh - 514px) * 1.341, 100%) }
+
+  /* A estante: 15 discos em pé por tábua */
+  .rankings { display: block; padding: 36px var(--lado) 44px; max-width: 1800px }
+  .rankings > * { margin-inline: 0 !important; max-width: none !important }
+  .rankings .apar { position: static; height: auto; overflow: visible; padding: 0; background: none; --bot: var(--painel); flex-flow: row wrap; justify-content: space-between; gap: 10px 24px }
+  .rankings .seletor { width: auto; margin: 0 }
+  .rankings .seletor button { padding: 0 18px }
+  .rankings .resto { padding: 34px 0 0 }
+  .rankings .linhas { columns: 3; column-gap: 56px; margin: 0 }
+  .rankings .linhas li { break-inside: avoid }
+  .pilha { display: grid; grid-template-columns: repeat(15, minmax(0, 1fr)); gap: 34px 0; margin: 0 }
+  .pilha li { display: block; height: auto; padding: 0 2px; background: linear-gradient(var(--metal), var(--metal)) 0 calc(100% - 30px) / 100% 6px no-repeat }
+  .pilha .n { display: block; text-align: center; height: 36px; padding-top: 13px; line-height: 23px }
+  .lomba { writing-mode: vertical-rl; width: 100%; height: clamp(300px, 100vh - 280px, 540px); padding: 24px 0 14px; border-radius: 2px 2px 0 0; transition: transform .18s cubic-bezier(.3, .7, .3, 1) }
+  .lomba::before { inset: 0 0 auto; width: auto; height: 9px }
+  .lomba.cd { border-width: 7px 0; padding: 17px 0 7px }
+  .pilha li:hover .lomba { transform: translateY(-14px) }
+
+  /* História: o seletor fica no alto da metade direita nas quatro partes */
+  .historia > .seletor { grid-row: 1; margin-top: 32px }
+  .historia > .resto { padding-top: 36px }
+  .tempo > .resto { display: flex; flex-direction: column; justify-content: center; grid-row: 2 / -1; padding-bottom: 96px }
+  .leitura h2 { font-size: 1.5rem }
+  .tempo .leitura h2 { font-size: clamp(1.8rem, 3.3vw, 2.8rem); line-height: 1.14 }
+  #sulco { width: min(100%, 100vh - 114px) }
+  #sulco text { font-size: 10px }
+  #calor { width: min(100%, (100vh - 270px) * 1.63) }
+  #calor text, .numeros svg text { font-size: 9px }
+  .recordes .fatos div { padding: clamp(6px, 1.5vh, 16px) 0 }
+  .recordes .fatos div:last-child { border: 0 }
+  .numeros .apar { position: static; height: auto; min-height: 100vh; justify-content: start }
+
+  .generos #gs { padding-top: 34px }
+  .generos .resto { padding-top: 32px }
+  #cdg { max-width: none; width: clamp(200px, 100vh - 402px, 100%) }
+
+  .descobrir .dial { margin-bottom: 36px }
+  .radio h2 { font-size: 2.5rem; line-height: 1.14 }
+
+  .cds { max-width: min(900px, (100vh - 430px) * 2.766) !important; margin-inline: auto }
+  #rl { min-height: 0; margin-top: 0; padding-top: 34px }
+  .relatorios > .nota { margin-bottom: 44px }
+}
+@media (min-width: 1000px) and (max-height: 800px) {
+  .apar { padding-block: 20px }
+  .deck { width: clamp(240px, (100vh - 420px) * 1.341, 100%) }
+  .placa { margin-top: 8px }
+  .inicio .fixas { display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px }
+  .inicio .fixas li { border: 0 }
+  .barras { height: 64px }
+  #cdg { width: clamp(200px, 100vh - 350px, 100%) }
+}
+@media (hover: hover) and (min-width: 1000px) {
+  .bt:not(:disabled, .cheio, [aria-pressed=true]):hover, .seletor button:not([aria-pressed=true]):hover { background: var(--linha) }
+  .bt.cheio:not(:disabled):hover { opacity: .86 }
+  nav a:hover { color: var(--tinta) }
+}
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important } }

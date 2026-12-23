@@ -41,7 +41,7 @@ O ícone é um recorte da pintura de Barry Godber para o encarte de *In the Cour
 
 As capas não são baixadas nem imitadas: entram só como cor. `dados/discos.json` tem uma linha por disco, com artista, disco, ano e três cores que lembram a capa (fundo, segunda cor e filete). Um disco sem cores fica branco. De 1990 em diante, o disco aparece como CD.
 
-Nada pode mudar de lugar quando um texto muda de tamanho: todo texto que varia tem espaço reservado, e `testes/pulos.js` confere isso.
+Nada pode mudar de lugar quando um texto muda de tamanho: todo texto que varia tem espaço reservado, e `testes/pulos.js` confere isso. Em janelas de 1000 pixels ou mais, o app muda de desenho: menu na lateral, aparelho na metade esquerda, listas na direita e os discos dos Rankings em pé. Esse limite está em `estilo.css` e em `larga()`, no `app.js`, e `testes/computador.js` confere o desenho em cinco tamanhos.
 
 A fonte era para ser o Last.fm, mas desde 1/12/2026 a chave da API dele exige assinatura Pro.
 
@@ -55,3 +55,4 @@ A fonte era para ser o Last.fm, mas desde 1/12/2026 a chave da API dele exige as
 
     python3 -m unittest discover -s testes
     node testes/pulos.js 390
+    node testes/computador.js

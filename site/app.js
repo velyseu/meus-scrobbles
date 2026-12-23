@@ -29,6 +29,7 @@ const listaGuardada = k => { const v = guarda.ler(k, null); return Array.isArray
 let guardados = (listaGuardada("guardados") || (listaGuardada("quero") || []).map(a => [a, ""])).filter(g => Array.isArray(g) && typeof g[0] === "string");
 const dispensados = new Set(listaGuardada("dispensados") || []);
 const id = (a, d) => `${a}|${d}`;
+const larga = () => matchMedia("(min-width:1000px)").matches; // o mesmo limite de estilo.css
 
 /* ---------- peças ---------- */
 const secao = (t, sub, corpo) => `<section><h2>${t}</h2>${sub ? `<p class="fraca">${sub}</p>` : ""}${corpo}</section>`;
@@ -42,7 +43,7 @@ const lista = (xs, k = 5, medida = false) => `<ul class="linhas${medida ? " medi
 const fato = (t, g, p) => `<div><h3>${t}</h3><b class="n">${g}</b><p>${p}</p></div>`;
 const spotify = (...q) => `https://open.spotify.com/search/${encodeURIComponent(q.filter(Boolean).join(" "))}`;
 /** Reserva a altura do maior texto possível, para nada em volta se mexer quando ele troca. */
-const reservar = (el, textos) => { let m = 0; for (const t of textos) { el.innerHTML = t; m = Math.max(m, el.getBoundingClientRect().height); } el.style.height = Math.ceil(m) + "px"; };
+const reservar = (el, textos) => { let m = 0; for (const t of textos) { el.innerHTML = t; m = Math.max(m, el.getBoundingClientRect().height); } el.style.minHeight = Math.ceil(m) + "px"; };
 /** Liga um desenho a um controle deslizante: tocar ou arrastar no desenho move o controle, e vice-versa. */
 function ligar(desenho, controle, achar, ler) {
   const ir = i => { if (i == null || i < 0) return; controle.value = i; controle.setAttribute("aria-valuetext", ler(+i)); };
@@ -53,6 +54,20 @@ function ligar(desenho, controle, achar, ler) {
   for (const t of ["pointerup", "pointercancel", "pointerleave"]) desenho.addEventListener(t, () => { preso = false; });
   controle.addEventListener("input", () => ir(+controle.value));
   ir(+controle.value);
+}
+
+/** No computador não há dedo: o mouse segura o dial e puxa. */
+function arrastar(el) {
+  let x0 = null, s0 = 0, andou = false;
+  el.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse" || e.button) return; x0 = e.clientX; s0 = el.scrollLeft; andou = false; });
+  el.addEventListener("pointermove", e => {
+    if (x0 === null) return; const d = e.clientX - x0;
+    if (!andou && Math.abs(d) > 4) { andou = true; el.setPointerCapture(e.pointerId); el.style.scrollSnapType = "none"; el.classList.add("preso"); }
+    if (andou) el.scrollLeft = s0 - d;
+  });
+  const solta = () => { x0 = null; el.style.scrollSnapType = ""; el.classList.remove("preso"); };
+  for (const t of ["pointerup", "pointercancel"]) el.addEventListener(t, solta);
+  el.addEventListener("click", e => { if (andou) { e.stopPropagation(); e.preventDefault(); andou = false; } }, true);
 }
 
 /* ---------- vinil e CD ---------- */
@@ -92,7 +107,7 @@ function inicio() {
   let antes = "";
   const marcas = S.map(s => { const m = s[0].slice(0, 7), r = m !== antes && +m.slice(5) % 3 === 1 ? (m.endsWith("01") ? m.slice(0, 4) : M3[+m.slice(5) - 1]) : ""; antes = m; return `<i style="--h:${(3 + 88 * s[1] / mx).toFixed(1)}px"${r ? ` data-m="${r}"` : ""}></i>`; }).join("");
   $("#tela").innerHTML = "<h1>Início</h1>" + (velho >= 2 ? `<p class="aviso" role="status">Estes dados são de ${velho} dias atrás. Se você está com internet, a importação parou.</p>` : parado >= 7 ? `<p class="aviso" role="status">Nada novo há ${parado} dias. Se você ouviu música nesse tempo, confira a conexão com o Spotify.</p>` : "")
-    + `<div class="movel deck${guarda.ler("parado", false) ? " parado" : ""}" id="deck"><svg viewBox="0 0 354 264" aria-hidden="true">
+    + `<div class="apar"><div class="movel deck${guarda.ler("parado", false) ? " parado" : ""}" id="deck"><svg viewBox="0 0 354 264" aria-hidden="true">
       <circle cx="132" cy="132" r="118" fill="var(--prato)"/><circle cx="132" cy="132" r="113.500" fill="none" stroke="var(--metal)" stroke-width="2.200" stroke-dasharray="1.500 5.630"/>
       <g fill="none" stroke="var(--vao)" stroke-opacity=".55"><circle cx="132" cy="132" r="96"/><circle cx="132" cy="132" r="84"/></g><circle cx="132" cy="132" r="3" fill="var(--metal)"/>
       <g id="corpo"></g></svg>
@@ -104,11 +119,11 @@ function inicio() {
       <div class="placa"><p class="fraca um" id="q"></p><h2 class="um" id="a"></h2><p class="um" id="d"></p><p class="fraca um" id="c"></p></div>
       <div class="dial"><div class="fita" tabindex="0" role="slider" aria-label="Semana" aria-valuemin="0" aria-valuemax="${U}">${marcas}</div></div>
       <div class="par"><button type="button" class="bt" data-passo="-1">Anterior</button><button type="button" class="bt" data-passo="1">Seguinte</button></div>
-      <ol class="fixas"><li></li><li></li></ol>`
+      <ol class="fixas"><li></li><li></li></ol></div><div class="resto">`
     + secao("Últimos 30 dias", `${faixas(u.n)}, ${dif ? `${num(Math.abs(dif))} a ${dif > 0 ? "mais" : "menos"} que` : "o mesmo que"} nos 30 dias anteriores`, lista(u.artists.slice(0, 5).map(a => [a[0], "", num(a[1]), 100 * a[1] / u.artists[0][1]]), 5, true))
     + secao("Tocou por último", "", lista(D.recentes.map(r => [r[1], r[0], (r[3].slice(0, 10) === hoje ? "" : data(r[3]).slice(0, -5) + ", ") + r[3].slice(11)]), 5))
     + (u.novos.length ? secao("Estreantes dos últimos 30 dias", `${plural(u.novos.length, "artista que você nunca tinha ouvido", "artistas que você nunca tinha ouvido")}`, lista(u.novos.map(a => [a[0], "", plural(a[1], "vez", "vezes")]), 5)) : "")
-    + nota("Toque no disco para parar ou voltar a girar.", "O braço do toca-discos anda da borda ao selo de janeiro a dezembro. Quando o disco é de 1990 em diante, entra um CD e o braço descansa. As cores do selo lembram a capa; os brancos ainda estão sem cor.", `${faixas(D.meta.n)} desde ${diaMes(D.meta.first)} de ${D.meta.first.slice(0, 4)}. Atualizado em ${quando}.`);
+    + nota("Toque no disco para parar ou voltar a girar.", "O braço do toca-discos anda da borda ao selo de janeiro a dezembro. Quando o disco é de 1990 em diante, entra um CD e o braço descansa. As cores do selo lembram a capa; os brancos ainda estão sem cor.", `${faixas(D.meta.n)} desde ${diaMes(D.meta.first)} de ${D.meta.first.slice(0, 4)}. Atualizado em ${quando}.`) + "</div>";
   const f = $(".fita"), braco = $(".braco"), [volta, vai] = $$("[data-passo]");
   const achada = S.findIndex(s => s[0] === estado.semana);
   let i = achada < 0 ? U : achada, disco = null;
@@ -130,6 +145,7 @@ function inicio() {
   $(".toca").onclick = e => { const p = $("#deck").classList.toggle("parado"); guarda.por("parado", p); e.currentTarget.setAttribute("aria-pressed", !p); };
   const por = () => { f.scrollLeft = i * 12 + 6; };
   f.onscroll = () => { const k = Math.max(0, Math.min(U, Math.round((f.scrollLeft - 6) / 12))); if (k !== i) { i = k; diz(); } gira(); };
+  arrastar(f);
   const passo = p => { i = Math.max(0, Math.min(U, i + p)); por(); diz(); gira(); };
   volta.onclick = () => passo(-1); vai.onclick = () => passo(1);
   f.onkeydown = e => { const p = { ArrowLeft: -1, ArrowRight: 1, Home: -U, End: U }[e.key]; if (p) { e.preventDefault(); passo(p); } };
@@ -139,17 +155,17 @@ function inicio() {
 /* ---------- Rankings: a prateleira ---------- */
 const lombada = ([a, al, n, ano, ehCd, c]) => {
   const f = c ? c[0] : "#fdfdfb";
-  return `<li><div class="lomba${ehCd ? " cd" : ""}" style="--c:${c ? f : "var(--branco)"};--k:${tintaSobre(f, ...(c ? [c[2], c[1]] : []))};--f:${c ? c[1] : "#d8d8d1"}"><b class="um">${esc(al)}</b><span class="um">${esc(a)}${ano && !al.includes(ano) ? `, ${ano}` : ""}</span></div><span class="n">${num(n)}</span></li>`;
+  return `<li title="${esc(`${al}, ${a}`)}"><div class="lomba${ehCd ? " cd" : ""}" style="--c:${c ? f : "var(--branco)"};--k:${tintaSobre(f, ...(c ? [c[2], c[1]] : []))};--f:${c ? c[1] : "#d8d8d1"}"><b class="um">${esc(al)}</b><span class="um">${esc(a)}${ano && !al.includes(ano) ? `, ${ano}` : ""}</span></div><span class="n">${num(n)}</span></li>`;
 };
 function rankings() {
   const anos = Object.keys(D.years).filter(y => y !== "all").sort().reverse(), t = estado.tipo, p = estado.periodo, d = p === "ult30" ? D.ult30 : D.years[p];
-  const xs = t === "albums" && p === "all" ? D.estante : d[t], quantos = t === "albums" ? 12 : 15;
+  const xs = t === "albums" && p === "all" ? D.estante : d[t], quantos = t === "albums" && !larga() ? 12 : 15;
   let corpo;
   if (!xs.length) corpo = `<p class="fraca" style="margin-top:18px">Nada tocou neste período.</p>`;
   else if (t === "albums") { const k = corta(xs.length, quantos); corpo = `<ol class="pilha">${xs.map((x, i) => i < k ? lombada(x) : lombada(x).replace("<li", "<li hidden")).join("")}</ol>${verMais(xs.length, quantos)}`; }
   else corpo = lista(xs.map(x => t === "artists" ? [x[0], "", num(x[1]), 100 * x[1] / xs[0][1]] : [x[1], x[0], num(x[2]), 100 * x[2] / xs[0][2]]), quantos, true);
-  $("#tela").innerHTML = "<h1>Rankings</h1>" + seletor("tipo", [["albums", "Discos"], ["artists", "Artistas"], ["tracks", "Faixas"]], t, "O que contar") + seletor("periodo", [["ult30", "30 dias"], ["all", "Tudo"], ...anos.map(a => [a, a])], p, "Período") + corpo
-    + nota(t === "albums" ? "Lombadas com pontas transparentes são de CD, para os discos de 1990 em diante. As cores lembram a capa de cada disco; os brancos ainda estão sem cor." : "", `${faixas(d.n)} de ${plural(d.ua, "artista", "artistas")} no período.`);
+  $("#tela").innerHTML = "<h1>Rankings</h1><div class=\"apar\">" + seletor("tipo", [["albums", "Discos"], ["artists", "Artistas"], ["tracks", "Faixas"]], t, "O que contar") + seletor("periodo", [["ult30", "30 dias"], ["all", "Tudo"], ...anos.map(a => [a, a])], p, "Período") + `</div><div class="resto">${corpo}`
+    + nota(t === "albums" ? "Lombadas com pontas transparentes são de CD, para os discos de 1990 em diante. As cores lembram a capa de cada disco; os brancos ainda estão sem cor." : "", `${faixas(d.n)} de ${plural(d.ua, "artista", "artistas")} no período.`) + "</div>";
 }
 
 /* ---------- História: o sulco ---------- */
@@ -160,35 +176,35 @@ function tempo() {
   tempo.achar = (x, y) => { const g = (Math.atan2(x, -y) / (2 * Math.PI) + 1) % 1, k = Math.max(0, Math.min(nAnos - 1, Math.round((SULCO.R - 2 - Math.hypot(x, y)) / P - .5 - g))), a = Date.UTC(y0 + k, 0, 1), m = new Date(a + g * (Date.UTC(y0 + k + 1, 0, 1) - a) + 432e5).toISOString().slice(0, 7); const i = D.months.findIndex(q => q.m === m); return i < 0 ? null : i; };
   let esp = ""; for (let t = 0; t <= nAnos; t += 1 / 60) esp += (esp ? "L" : "M") + ponto(raio(t), t * 360);
   const fim = D.months.length - 1;
-  return `<svg class="esfrega" id="sulco" viewBox="-177 -177 354 354" role="img" aria-label="Faixas por semana, numa espiral em que cada volta é um ano"><circle r="${SULCO.R}" fill="var(--pvc)"/><path d="${esp}" fill="none" stroke="var(--sulco)"/><g stroke="var(--risco)" stroke-width="3.2">${W}</g><circle r="${SULCO.r - 4}" id="selo"/><text id="ano" text-anchor="middle" y="-9" style="font-size:22px;font-weight:650"></text><circle r="3" fill="var(--chao)"/>`
+  return `<div class="apar"><svg class="esfrega" id="sulco" viewBox="-177 -177 354 354" role="img" aria-label="Faixas por semana, numa espiral em que cada volta é um ano"><circle r="${SULCO.R}" fill="var(--pvc)"/><path d="${esp}" fill="none" stroke="var(--sulco)"/><g stroke="var(--risco)" stroke-width="3.2">${W}</g><circle r="${SULCO.r - 4}" id="selo"/><text id="ano" text-anchor="middle" y="-9" style="font-size:22px;font-weight:650"></text><circle r="3" fill="var(--chao)"/>`
     + [["jan", 0, -163, 0], ["abr", 0, -163, 90], ["jul", 0, 173, 0], ["out", 0, -163, -90]].map(([m, x, y, g]) => `<text x="${x}" y="${y}" text-anchor="middle" transform="rotate(${g})">${m}</text>`).join("")
-    + `</svg>${agulha("agM", fim, fim, "Mês")}<div class="leitura"><h2 class="um" id="mq"></h2><p class="fraca um" id="mn"></p></div><ol class="fixas"><li></li><li></li><li></li></ol>`
+    + `</svg>${agulha("agM", fim, fim, "Mês")}</div><div class="resto"><div class="leitura"><h2 class="um" id="mq"></h2><p class="fraca um" id="mn"></p></div><ol class="fixas"><li></li><li></li><li></li></ol>`
     + nota("A agulha começa na borda, em janeiro, e cada volta é um ano. Quanto mais comprido o risco, mais você ouviu naquela semana. O selo tem as cores do disco mais ouvido do ano.",
       D.meta.noise ? `Aqui e no Relógio entram ${num(D.meta.noise)} faixas de chuva e ruído para concentração, que ficam fora dos rankings.` : "",
-      D.meta.dobras ? `O Last.fm marcou ${num(D.meta.dobras)} faixas em dobro, quase todas em 2023 e no começo de 2024. Cada uma conta uma vez só, por isso o total é menor que o de lá.` : "");
+      D.meta.dobras ? `O Last.fm marcou ${num(D.meta.dobras)} faixas em dobro, quase todas em 2023 e no começo de 2024. Cada uma conta uma vez só, por isso o total é menor que o de lá.` : "") + "</div>";
 }
 function relogio() {
   const mx = Math.max(...D.heat.flat()), h = D.heat[0].map((_, i) => D.heat.reduce((a, r) => a + r[i], 0)), d = D.heat.map(r => r.reduce((a, b) => a + b, 0));
   const ph = h.indexOf(Math.max(...h)), pd = d.indexOf(Math.max(...d)), L = 34, w = (354 - L) / 24, a = 28, cheia = D.heat.flat().indexOf(mx);
   const cel = D.heat.map((r, i) => `<text x="0" y="${i * a + 19}">${DIAS[i].slice(0, 3)}</text>` + r.map((v, j) => `<rect x="${(L + j * w + .7).toFixed(1)}" y="${i * a + 1}" width="${(w - 1.4).toFixed(1)}" height="${a - 2}" fill="var(--tinta)" fill-opacity="${(.05 + .95 * (v / mx) ** .8).toFixed(2)}"/>`).join("")).join("");
-  return `<section style="margin-top:26px"><h2>Dia e hora</h2><p class="fraca">Você ouve mais por volta das ${ph}h, e ${DIAS[pd]} é o dia mais cheio.</p><svg class="esfrega" id="calor" style="margin-top:14px" viewBox="0 0 354 ${7 * a + 20}" role="img" aria-label="Faixas por dia da semana e hora">${cel}${[0, 6, 12, 18].map(x => `<text x="${L + x * w}" y="${7 * a + 15}">${x}h</text>`).join("")}<rect id="mira" width="${w}" height="${a}" fill="none" stroke="var(--agulha)" stroke-width="3"/></svg>${agulha("agH", 167, cheia, "Dia e hora")}<div class="leitura"><h2 class="um" id="hq"></h2><p class="fraca um" id="hn"></p></div></section>`
+  return `<div class="apar"><section style="margin-top:26px"><h2>Dia e hora</h2><p class="fraca">Você ouve mais por volta das ${ph}h, e ${DIAS[pd]} é o dia mais cheio.</p><svg class="esfrega" id="calor" style="margin-top:14px" viewBox="0 0 354 ${7 * a + 20}" role="img" aria-label="Faixas por dia da semana e hora">${cel}${[0, 6, 12, 18].map(x => `<text x="${L + x * w}" y="${7 * a + 15}">${x}h</text>`).join("")}<rect id="mira" width="${w}" height="${a}" fill="none" stroke="var(--agulha)" stroke-width="3"/></svg>${agulha("agH", 167, cheia, "Dia e hora")}<div class="leitura"><h2 class="um" id="hq"></h2><p class="fraca um" id="hn"></p></div></section></div><div class="resto">`
     + D.dayparts.map(p => secao(`${p.name}, ${num(p.share, 0)}%`, `Das ${p.range.replace("h às", " às")}, quem aparece bem mais do que na média`, lista(p.artists.slice(0, 3).map(a => [a[0], "", `${num(a[1], 1)}×`])))).join("")
-    + secao("A cara de cada dia", "Quem aparece naquele dia bem mais do que na média", lista(D.weekdays.map((w, i) => w.lift[0] ? [w.lift[0][0], maiusc(DIAS[i]), `${num(w.lift[0][1], 1)}×`] : null).filter(Boolean), 7));
+    + secao("A cara de cada dia", "Quem aparece naquele dia bem mais do que na média", lista(D.weekdays.map((w, i) => w.lift[0] ? [w.lift[0][0], maiusc(DIAS[i]), `${num(w.lift[0][1], 1)}×`] : null).filter(Boolean), 7)) + "</div>";
 }
 function recordes() {
   const R = D.rec, q = xs => enumera(xs.map(a => `${esc(a[0])} (${num(a[1])})`)), [bd, ad, td, ls] = [R.bestDay[0], R.artistDay[0], R.trackDay[0], R.longSess];
-  return `<div class="fatos" style="margin-top:14px">${[
+  return `<div class="apar"><div class="fatos" style="margin-top:14px">${[
     fato("Dia mais cheio", faixas(bd[1]), `Em ${data(bd[0])}: ${q(bd[2])}`),
     fato("Maratona de um artista", `${num(ad[2])} de ${esc(ad[1])}`, `Tudo em ${data(ad[0])}`),
     fato("Faixa mais repetida num dia", `${num(td[3])} vezes`, `${esc(td[2])}, de ${esc(td[1])}, em ${data(td[0])}`),
     fato("Sequência mais longa", `${num(R.streak[0])} dias seguidos`, `De ${data(R.streak[1])} a ${data(R.streak[2])}`),
     fato("Maior silêncio", `${num(R.gap[0])} dias`, `Entre ${data(R.gap[1])} e ${data(R.gap[2])}`),
-    fato("Sessão mais longa", `${num(ls[3], 1)} horas`, `${faixas(ls[2])} em ${data(ls[0])}: ${q(ls[4])}`)].join("")}</div>`
-    + secao("Discos ouvidos inteiros", `Dias em que tocaram pelo menos 80% das faixas conhecidas de um disco. Aconteceu ${num(D.fullAlb.total)} vezes.`, lista(D.fullAlb.top.map(a => [a[1], a[0], plural(a[2], "vez", "vezes")])))
+    fato("Sessão mais longa", `${num(ls[3], 1)} horas`, `${faixas(ls[2])} em ${data(ls[0])}: ${q(ls[4])}`)].join("")}</div></div>`
+    + `<div class="resto">` + secao("Discos ouvidos inteiros", `Dias em que tocaram pelo menos 80% das faixas conhecidas de um disco. Aconteceu ${num(D.fullAlb.total)} vezes.`, lista(D.fullAlb.top.map(a => [a[1], a[0], plural(a[2], "vez", "vezes")])))
     + secao("Companhias constantes", `Artistas presentes em mais meses, de ${D.nMonths} possíveis`, lista(D.loyal.map(a => [a[0], "", `${a[1]} meses`])))
     + secao("Paixões relâmpago", "A maior parte do que você ouviu deles coube em 30 dias", lista(D.flash.map(a => [a[0], `a partir de ${data(a[3])}`, `${a[1]}% de ${num(a[2])}`])))
     + secao("Sumidos há mais de um ano", "", lista(D.forgot.map(a => [a[0], `última vez em ${data(a[2])}`, num(a[1])])))
-    + secao("Artistas de uma música só", "Pelo menos para você", lista(D.oneSong.map(a => [a[1], a[0], `${a[2]} de ${a[3]}`])));
+    + secao("Artistas de uma música só", "Pelo menos para você", lista(D.oneSong.map(a => [a[1], a[0], `${a[2]} de ${a[3]}`]))) + "</div>";
 }
 function numeros() {
   const m = D.math, W = 354, H = 310, L = 42, w = W - L - 6, h = H - 36, X = v => L + w * v, Y = v => 8 + h * (1 - v);
@@ -197,14 +213,14 @@ function numeros() {
   const xm = Math.log10(Math.max(1000, m.n)), ym = Math.log10(m.rank[0][1] * 1.3), lx = v => X(Math.log10(v) / xm), ly = v => Y(Math.log10(v) / ym), reta = k => Math.exp(m.ic + m.slope * Math.log(k));
   const eixo = [1, 10, 100, 1000].map(v => `${Math.log10(v) <= ym ? `<path d="M${L} ${ly(v)}H${W - 6}" stroke="var(--linha)"/><text x="${L - 6}" y="${ly(v) + 4}" text-anchor="end">${num(v)}</text>` : ""}<text x="${lx(v)}" y="${H - 8}" text-anchor="${v === 1 ? "start" : v === 1000 ? "end" : "middle"}">${num(v)}º</text>`).join("");
   const k300 = Math.min(300, m.n), k0 = Math.max(1, Math.exp((m.ic - ym * Math.LN10) / -m.slope)), lider = m.rank[0]; // a reta entra no gráfico em k0
-  return `<section style="margin-top:26px"><h2>Curva de Lorenz</h2><p class="fraca">Artistas do menos ao mais ouvido na horizontal; fatia acumulada das faixas na vertical. A área entre a curva e a diagonal dá o coeficiente de Gini: ${num(m.gini, 2)}.</p><svg viewBox="0 0 ${W} ${H}" style="margin-top:14px" role="img" aria-label="Curva de Lorenz, Gini ${num(m.gini, 2)}">${grade}<path d="M${X(0)} ${Y(0)}L${X(1)} ${Y(1)}" stroke="var(--metal)" stroke-dasharray="4 4"/><path d="${cam}" fill="none" stroke="var(--tinta)" stroke-width="2.5"/><text x="${X(.44)}" y="${Y(.58)}" text-anchor="end">igualdade perfeita</text></svg></section>`
+  return `<div class="apar"><section style="margin-top:26px"><h2>Curva de Lorenz</h2><p class="fraca">Artistas do menos ao mais ouvido na horizontal; fatia acumulada das faixas na vertical. A área entre a curva e a diagonal dá o coeficiente de Gini: ${num(m.gini, 2)}.</p><svg viewBox="0 0 ${W} ${H}" style="margin-top:14px" role="img" aria-label="Curva de Lorenz, Gini ${num(m.gini, 2)}">${grade}<path d="M${X(0)} ${Y(0)}L${X(1)} ${Y(1)}" stroke="var(--metal)" stroke-dasharray="4 4"/><path d="${cam}" fill="none" stroke="var(--tinta)" stroke-width="2.5"/><text x="${X(.44)}" y="${Y(.58)}" text-anchor="end">igualdade perfeita</text></svg></section>`
     + secao("Lei de Zipf", `Posição no ranking contra número de faixas, em escala log-log. A reta ajustada aos ${k300} primeiros tem expoente ${num(m.slope, 2)} e R² de ${num(m.r2, 3)}; na lei de Zipf o expoente é −1.`, `<svg viewBox="0 0 ${W} ${H}" style="margin-top:14px" role="img" aria-label="Faixas por posição, em escala logarítmica">${eixo}<path d="M${lx(k0)} ${ly(reta(k0))}L${lx(k300)} ${ly(reta(k300))}" stroke="var(--agulha)" stroke-width="2.5"/>${m.rank.map(p => `<circle cx="${lx(p[0]).toFixed(1)}" cy="${ly(p[1]).toFixed(1)}" r="3.4" fill="var(--tinta)" stroke="var(--chao)"/>`).join("")}<text x="${lx(1) + 4}" y="${ly(lider[1]) + 22}">${esc(lider[2])}</text></svg>`)
-    + secao("Outras medidas", "", `<div class="fatos">${[
+    + `</div><div class="resto">` + secao("Outras medidas", "", `<div class="fatos">${[
       fato("Índice h", num(m.h), `${m.h} artistas têm pelo menos ${m.h} faixas ouvidas cada. O das faixas é ${m.htr}.`),
       fato("Metade de tudo", `${num(m.half)} artistas`, `São ${pct(m.half, m.n)} dos artistas. Os dez primeiros somam ${num(m.top10, 1)}%.`),
       fato("Artistas efetivos", num(m.effN), `Exponencial da entropia de Shannon, de ${num(m.H, 2)} nats: a diversidade de quem ouvisse ${num(m.effN)} artistas em partes iguais.`),
       fato("Ouvidos uma só vez", num(m.once), `${pct(m.once, m.n)} dos artistas, a cauda longa da curva.`)].join("")}</div>`)
-    + secao("Diversidade por ano", "Artistas efetivos em cada ano", lista(m.years.map(y => [String(y[0]), `${num(y[2])} artistas; o líder tem ${num(y[3], 1)}%`, num(y[1])]).reverse()));
+    + secao("Diversidade por ano", "Artistas efetivos em cada ano", lista(m.years.map(y => [String(y[0]), `${num(y[2])} artistas; o líder tem ${num(y[3], 1)}%`, num(y[1])]).reverse())) + "</div>";
 }
 function historia() {
   $("#tela").innerHTML = "<h1>História</h1>" + seletor("parte", [["tempo", "Tempo"], ["relogio", "Relógio"], ["recordes", "Recordes"], ["numeros", "Números"]], estado.parte, "Parte") + { tempo, relogio, recordes, numeros }[estado.parte]();
@@ -234,18 +250,18 @@ function generos() {
   const fams = D.macro.filter(m => m[2]).sort((a, b) => (a[0] === "other") - (b[0] === "other") || b[2] - a[2]), tot = fams.reduce((a, f) => a + f[2], 0), Q = D.quarters.filter(q => q.n);
   const mxq = Math.max(...Q.flatMap(q => fams.map(f => q.g[f[0]] / q.n))), dtot = D.decades.reduce((a, d) => a + d[1], 0), mxd = Math.max(...D.decades.map(d => d[1])), ptot = D.countries.reduce((a, c) => a + c[1], 0);
   let ac = 0; const cortes = fams.map(f => { const a = ac; ac += 360 * f[2] / tot; return [a, ac]; });
-  $("#tela").innerHTML = `<h1>Gêneros</h1><div class="movel cdp"><div id="cdg" role="img" aria-label="Fatia de cada família de gêneros"><svg viewBox="-100 -100 200 200"><use href="#prata"/></svg><svg class="fatias" viewBox="-100 -100 200 200"><g id="setor"></g><g stroke="#8b8c89" stroke-width=".9">${cortes.map(([a]) => `<path d="M${ponto(38, a)}L${ponto(98, a)}"/>`).join("")}</g><use href="#miolo"/></svg></div>
+  $("#tela").innerHTML = `<h1>Gêneros</h1><div class="apar"><div class="movel cdp"><div id="cdg" role="img" aria-label="Fatia de cada família de gêneros"><svg viewBox="-100 -100 200 200"><use href="#prata"/></svg><svg class="fatias" viewBox="-100 -100 200 200"><g id="setor"></g><g stroke="#8b8c89" stroke-width=".9">${cortes.map(([a]) => `<path d="M${ponto(38, a)}L${ponto(98, a)}"/>`).join("")}</g><use href="#miolo"/></svg></div>
       <div class="visor"><h2 class="um" id="gn"></h2><span class="n" id="gp"></span><p class="fraca um" id="ga"></p></div>
-      <div class="par"><button type="button" class="bt" style="background:var(--chao)" data-salto="-1">Anterior</button><button type="button" class="bt" style="background:var(--chao)" data-salto="1">Seguinte</button></div></div>
-      <div class="barras" id="gq"></div><div class="eixo"><span>${Q[0].q.slice(0, 4)}</span><span>parte de cada trimestre</span><span>${Q.at(-1).q.slice(0, 4)}</span></div>
-      <div id="gs"></div>`
+      <div class="par"><button type="button" class="bt" data-salto="-1">Anterior</button><button type="button" class="bt" data-salto="1">Seguinte</button></div></div>
+      <div class="barras" id="gq"></div><div class="eixo"><span>${Q[0].q.slice(0, 4)}</span><span>parte de cada trimestre</span><span>${Q.at(-1).q.slice(0, 4)}</span></div></div>
+      <div id="gs"></div><div class="resto">`
     + secao("De que década", `Cada artista conta na década em que se firmou. ${num(D.pre90, 0)}% do que você ouve vem de antes de 1990.`, lista(D.decades.map(d => [`Anos ${d[0]}`, enumera(d[2].map(a => a[0])), pct(d[1], dtot, d[1] / dtot < .01 ? 1 : 0), 100 * d[1] / mxd]), 12, true))
     + secao("De onde vem", "", lista(D.countries.map(c => [c[0], enumera(c[2].map(a => a[0])), pct(c[1], ptot, 0), 100 * c[1] / D.countries[0][1]]), 8, true))
     + secao("Quanto é brasileiro", "Por ano", lista(D.brYear.map(b => [String(b[0]), "", `${num(b[1], 0)}%`, b[1]]), 12, true))
-    + nota(`Gênero, década e país foram atribuídos artista por artista e cobrem ${num(D.meta.coverage, 0)}% das faixas.`);
+    + nota(`Gênero, década e país foram atribuídos artista por artista e cobrem ${num(D.meta.coverage, 0)}% das faixas.`) + "</div>";
   const de = k => D.genres.filter(g => g.macro === fams[k][0]), sub = k => {
     const gs = de(k).map(g => [g.name, enumera(g.top.slice(0, 4).map(a => a[0])), num(g.n)]), ruido = fams[k][0] === "other" ? D.meta.noise : 0, sem = fams[k][2] - de(k).reduce((a, g) => a + g.n, 0) - ruido;
-    return lista([...gs, ...(sem > 0 ? [["Sem gênero anotado", "Artistas que você ouviu poucas vezes", num(sem)]] : []), ...(ruido ? [["Chuva e ruído", "Para dormir ou se concentrar", num(ruido)]] : [])], 12);
+    return lista([...gs, ...(sem > 0 ? [["Sem gênero anotado", "Artistas que você ouviu poucas vezes", num(sem)]] : []), ...(ruido ? [["Chuva e ruído", "Para dormir ou se concentrar", num(ruido)]] : [])], larga() ? 4 : 12);
   };
   reservar($("#gs"), fams.map((_, k) => sub(k)));
   let volta = 0;
@@ -285,6 +301,7 @@ function estacoes(discos) {
   outra.onclick = () => { pos[F[at]] = (pos[F[at]] || 0) + 1; pinta(); };
   c.onscroll = () => { let m = 0; bs.forEach((b, j) => { if (Math.abs(cen(b) - c.scrollLeft) < Math.abs(cen(bs[m]) - c.scrollLeft)) m = j; }); diz(m); };
   bs.forEach(b => { b.onclick = () => c.scrollTo({ left: cen(b), behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); });
+  arrastar(c);
   const inicio = Math.max(0, discos.findIndex(x => !("n" in x))), k0 = F.includes(estado.estacao) ? F.indexOf(estado.estacao) : F.indexOf(discos[inicio].f);
   c.scrollLeft = cen(bs[k0]); diz(k0);
 }
@@ -294,16 +311,16 @@ function quadro() {
 }
 function descobrir() {
   const B = D.banca, discos = [...(B.cativos || []), ...B.discos].filter(x => !dispensados.has(id(x.a, x.al))), F = [...new Set(discos.map(x => x.f))], sem = D.semana.itens.filter(x => !dispensados.has(id(x[0], x[1])));
-  $("#tela").innerHTML = "<h1>Descobrir</h1>" + (F.length ? `<p class="fraca">Gire para trocar de revista ou canal</p><div class="dial e"><div class="est">${F.map(f => `<button type="button">${esc(f)}</button>`).join("")}</div></div>
+  $("#tela").innerHTML = "<h1>Descobrir</h1><div class=\"apar\">" + (F.length ? `<p class="fraca">Gire para trocar de revista ou canal</p><div class="dial e"><div class="est">${F.map(f => `<button type="button">${esc(f)}</button>`).join("")}</div></div>
       <div class="movel radio"><p class="fraca um" id="rq"></p><h2 class="um" id="ra"></h2><p class="um" id="rd"></p><p class="txt" id="rt"></p>
-      <div class="par"><a class="bt cheio" target="_blank" rel="noopener">Ler</a><a class="bt" style="background:var(--chao)" target="_blank" rel="noopener">Ouvir</a></div><div class="par" style="--painel:var(--chao)"><div id="rg" style="display:grid"></div><button type="button" class="bt" id="outra"></button></div></div>` : `<p class="fraca">Nenhuma resenha nova por enquanto. Os sites são lidos uma vez por dia.</p>`)
+      <div class="par"><a class="bt cheio" target="_blank" rel="noopener">Ler</a><a class="bt" target="_blank" rel="noopener">Ouvir</a></div><div class="par"><div id="rg" style="display:grid"></div><button type="button" class="bt" id="outra"></button></div></div>` : `<p class="fraca">Nenhuma resenha nova por enquanto. Os sites são lidos uma vez por dia.</p>`) + `</div><div class="resto">`
     + (guardados.length ? secao("Minha lista", "Fica guardada só neste aparelho", `<ul class="sorteio">${guardados.map(([a, d]) => `<li style="grid-template-columns:minmax(0,1fr)"><div><h3 class="um">${esc(d || a)}</h3><p class="fraca um">${d ? esc(a) : ""}</p><div class="acoes"><a target="_blank" rel="noopener" href="${spotify(a, d)}">Ouvir</a>${botGuarda(a, d)}</div></div></li>`).join("")}</ul>`) : "")
     + secao("Cinco para a semana", `Sorteados na segunda, ${diaMes(D.semana.desde)}, entre os que você ainda não ouviu nas listas de críticos. Pesa o que você ouviu nos últimos 90 dias.`, sem.length ? `<ul class="sorteio">${sem.map(([a, d, ano, onde]) => `<li>${disquinho(ano >= 1990)}<div><h3 class="um">${esc(d)}</h3><p class="um">${esc(a)}, ${ano}</p><p class="fraca">${esc(maiusc(posto(onde[0])))}</p><div class="acoes"><a target="_blank" rel="noopener" href="${spotify(a, d)}">Ouvir</a>${botGuarda(a, d)}<button type="button" data-dispensa="${esc(id(a, d))}">Dispensar</button></div></div></li>`).join("")}</ul>` : `<p class="fraca">Você já resolveu todos. Na segunda-feira chegam outros.</p>`)
     + secao("Quanto falta ouvir", "", `<select class="campo" id="qual" aria-label="Lista">${D.listas.map(l => `<option value="${l.id}"${l.id === estado.lista ? " selected" : ""}>${esc(l.nome)}</option>`).join("")}</select><div id="quadro"></div>`)
     + (B.leituras.length ? secao("Para ler e ver", "Listas, entrevistas e vídeos que passam por artistas que você ouve", solto(B.leituras, 5)) : "")
     + (B.sobre.length ? secao("Sobre quem você já ouve", "", solto(B.sobre, 5)) : "")
     + nota(`Quem recomenda aqui é gente: revistas, blogs, canais e listas de críticos. O app conta as citações e leva você ao texto. Fontes lidas todo dia: ${enumera(B.fontes.map(esc))}.`)
-    + (dispensados.size ? `<button type="button" class="bt mais" id="volta">Trazer de volta ${plural(dispensados.size, "dispensado", "dispensados")}</button>` : "");
+    + (dispensados.size ? `<button type="button" class="bt mais" id="volta">Trazer de volta ${plural(dispensados.size, "dispensado", "dispensados")}</button>` : "") + "</div>";
   if (F.length) estacoes(discos);
   $("#qual").onchange = e => { estado.lista = e.target.value; quadro(); }; quadro();
 }
@@ -383,9 +400,9 @@ function relatorios() {
   const ultimo = D.meta.last.slice(0, 10), seta = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
   rel.ate ||= ultimo; rel.de ||= isoDe(nDia(ultimo) - 29);
   const grupo = (nome, ops, rotulo) => seletor(nome, ops, String(rel[nome]), rotulo).replace("data-escolha", "data-rel");
-  $("#tela").innerHTML = `<h1>Relatórios</h1><svg class="cds" id="kd" viewBox="0 0 ${CDS.L} ${CDS.A}" aria-hidden="true"></svg><h2 class="um" id="kt">\u00a0</h2>`
+  $("#tela").innerHTML = `<h1>Relatórios</h1><div class="apar"><svg class="cds" id="kd" viewBox="0 0 ${CDS.L} ${CDS.A}" aria-hidden="true"></svg><h2 class="um" id="kt">\u00a0</h2>`
     + grupo("tipo", [["albums", "Discos"], ["artists", "Artistas"], ["tracks", "Faixas"]], "O que contar") + grupo("n", [["5", "5"], ["10", "10"], ["20", "20"], ["50", "50"]], "Quantos") + grupo("modo", [["semana", "Semana"], ["mes", "Mês"], ["ano", "Ano"], ["tudo", "Tudo"], ["datas", "Datas"]], "Período")
-    + `<div class="quando" id="rq"></div><div class="par"><button type="button" class="bt cheio" id="manda" disabled>Compartilhar</button><button type="button" class="bt" id="copia" disabled>Copiar texto</button></div><div id="rl"><p class="fraca">Abrindo o histórico…</p></div>`
+    + `<div class="quando" id="rq"></div><div class="par"><button type="button" class="bt cheio" id="manda" disabled>Compartilhar</button><button type="button" class="bt" id="copia" disabled>Copiar texto</button></div></div><div id="rl"><p class="fraca">Abrindo o histórico…</p></div>`
     + nota("Os CDs são os cinco primeiros da lista. As cores lembram a capa de cada disco; artistas e faixas usam as do disco correspondente, e os brancos ainda estão sem cor.");
   const manda = $("#manda"), copia = $("#copia"), q = $("#rq"), teste = new File([""], "a.png", { type: "image/png" }), envia = !!navigator.canShare?.({ files: [teste] });
   let d = null, r = null, foto = null, espera = 0;
@@ -432,7 +449,7 @@ function relatorios() {
 const telas = { inicio, rankings, historia, generos, descobrir, relatorios };
 const atual = () => Object.hasOwn(telas, location.hash.slice(1)) ? location.hash.slice(1) : "inicio";
 function mostrar(topo) {
-  const k = atual(); telas[k]();
+  const k = atual(); $("#tela").className = k === "historia" ? `${k} ${estado.parte}` : k; telas[k]();
   $$("nav a").forEach(a => a.hash === "#" + k ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   if (topo) scrollTo(0, 0);
 }
