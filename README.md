@@ -23,6 +23,8 @@ Para incluir outra revista ou canal, basta acrescentar uma linha em `FEEDS`.
 
 Cada tela é um aparelho de som, no estilo dos rádios e toca-discos da Braun dos anos 60: toca-discos (Início), prateleira de lombadas (Rankings), sulco de vinil (História), tocador de CD (Gêneros), rádio (Descobrir) e CDs empilhados, vistos de cima (Relatórios). A fonte, livre, é a Schibsted Grotesk.
 
+O ícone é um recorte da pintura de Barry Godber para o encarte de *In the Court of the Crimson King*, do King Crimson (1969). Os direitos são de seus titulares.
+
 As capas não são baixadas nem imitadas: entram só como cor. `dados/discos.json` tem uma linha por disco, com artista, disco, ano e três cores que lembram a capa (fundo, segunda cor e filete). Um disco sem cores fica branco. De 1990 em diante, o disco aparece como CD.
 
 Nada pode mudar de lugar quando um texto muda de tamanho: todo texto que varia tem espaço reservado, e `testes/pulos.js` confere isso.
