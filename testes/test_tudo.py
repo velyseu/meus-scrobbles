@@ -4,7 +4,7 @@ import os
 import sys
 import unittest
 import urllib.error
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -21,6 +21,7 @@ import spotify as sp
 import vigia
 
 sys.path.insert(0, str(RAIZ / ".claude"))
+import arrumar
 import trava
 
 MAPA = {"familias": {"prog": "Progressivo", "mpb": "MPB", "other": "Outros"},
@@ -232,11 +233,76 @@ class Calcular(unittest.TestCase):
         L += [(uts("2024-01-03 10:00") + 200 * i, "A", "X", f"f{i}") for i in range(7)]
         self.assertEqual(c.calcular(L, MAPA)["fullAlb"]["total"], 2)
 
+    def test_album_inteiro_com_duas_grafias(self):
+        L = [(uts("2024-01-01 10:00") + 200 * i, "A", "X", f"Faixa {i} (2009 - Remaster)") for i in range(8)]
+        L += [(uts("2024-01-02 10:00") + 200 * i, "A", "X", f"faixa {i} - 2009 Remaster") for i in range(8)]
+        self.assertEqual(c.calcular(L, MAPA)["fullAlb"]["top"], [["A", "X", 2, 8]])
+
+    def test_noite_de_chuva_e_ruido(self):
+        t0 = uts("2024-05-11 01:00")
+        noite = [(t0 + 180 * i, f"Gravação {i}", "", "Heavy Rain" if i % 2 else "Soft Night") for i in range(10)]
+        musica = [(t0 + 90000 + 180 * i, f"Banda {i}", "", "November Rain" if i == 3 else "Canção") for i in range(10)]
+        D = c.calcular([*noite, *musica, (t0 + 180 * 10, "Camel", "Mirage", "Freefall")], MAPA)
+        self.assertEqual((D["meta"]["noise"], D["years"]["all"]["n"]), (10, 11))
+        self.assertEqual(c.calcular([*noite[:7], *musica], MAPA)["meta"]["noise"], 0)  # poucas faixas não bastam
+
+    def test_genero_inexistente_nao_derruba_o_app(self):
+        mapa = {**MAPA, "artistas": {"Camel": {"g": "zz", "decada": "1970", "pais": "Reino Unido"}}}
+        self.assertEqual(c.calcular(self.L, mapa)["genres"], [])
+
     def test_um_scrobble_so(self):
         json.dumps(c.calcular(self.L[:1], MAPA))
 
 
+class Arrumar(unittest.TestCase):
+    def test_tira_so_a_marca_dobrada(self):
+        a, b, d = (("A", "", "a"), ("B", "", "b"), ("D", "", "d"))
+        dois = [(1000, *a), (1180, *a), (1180, *b), (1400, *b), (1401, *d)]  # começo e fim de cada faixa
+        self.assertEqual(arrumar.sem_dobras(dois), [(1000, *a), (1180, *b), (1401, *d)])
+        self.assertEqual(arrumar.sem_dobras([(1000, *a), (1001, *a), (1300, *b)]), [(1000, *a), (1300, *b)])
+        repetida = [(1000, *a), (1180, *a), (1360, *a), (1540, *b), (1720, *a)]  # ouviu de novo de verdade
+        self.assertEqual(arrumar.sem_dobras(repetida), repetida)
+        self.assertEqual(arrumar.sem_dobras(dois, ate=999), dois)  # o que vem do Spotify não passa pela regra
+
+    def test_um_artista_so_por_nome(self):
+        L = [(1, "José Mendes", "", "x"), (2, "José Mendes", "", "y"), (3, "Jose Mendes", "", "z"), (4, "Hall & Oates", "", "w"), (5, "!!!", "", "v"), (6, "???", "", "v")]
+        self.assertEqual([x[1] for x in arrumar.uma_grafia(L)], ["José Mendes"] * 3 + ["Daryl Hall & John Oates", "!!!", "???"])
+
+    def test_homonimos_ganham_o_ano(self):
+        L = [(1, "Rita Lee", "Rita Lee", "Doce Vampiro"), (2, "Rita Lee", "Rita Lee", "Lança Perfume"), (3, "Rita Lee", "Rita Lee", "Inédita"), (4, "Rita Lee", "Saúde", "Saúde"),
+             (5, "Duran Duran", "Duran Duran (Deluxe Edition)", "Planet Earth - 2010 Remaster"), (6, "Roberto Carlos", "Roberto Carlos (1966 Remasterizado)", "Negro Gato")]
+        self.assertEqual([x[2] for x in arrumar.separar_homonimos(L)], ["Rita Lee (1979)", "Rita Lee (1980)", "Rita Lee", "Saúde", "Duran Duran (1981)", "Roberto Carlos (1966)"])
+
+    def test_faixa_nao_pode_estar_em_dois_anos(self):
+        for disco, anos in arrumar.HOMONIMOS.items():
+            todas = [arrumar.nu(t) for ts in anos.values() for t in ts]
+            self.assertEqual(len(todas), len(set(todas)), disco)
+
+
 class Curadoria(unittest.TestCase):
+    def test_ano_no_titulo_e_nome_exato_vencem(self):
+        acervo = lambda *xs: cu.Acervo(c.preparar([(i, a, al, t) for i, (a, al, t) in enumerate(xs)], MAPA))
+        A = acervo(*[("Elis Regina", "Elis (1973)", f"t{i}") for i in range(4)], ("Elis Regina", "Elis (1972)", "Cais"))
+        self.assertEqual((A.faixas("Elis Regina", "Elis", 1973), A.faixas("Elis Regina", "Elis", 1972)), ((4, True), (1, True)))
+        A = acervo(*[("The Velvet Underground", "The Velvet Underground & Nico", f"t{i}") for i in range(4)], ("The Velvet Underground", "The Velvet Underground", "After Hours"))
+        self.assertEqual(A.faixas("The Velvet Underground", "The Velvet Underground", 1969)[0], 1)
+        A = acervo(("Jethro Tull", "Thick as a Brick", "Thick as a Brick (Pt. I)"), ("Jethro Tull", "Thick as a Brick", "Thick as a Brick (Pt. II)"))
+        self.assertEqual(A.faixas("Jethro Tull", "Thick as a Brick", 1972)[0], 2)
+
+    def test_sorteio_nao_repete_em_oito_semanas(self):
+        l = {"id": "x", "n": 200, "fam": "br", "itens": [[i + 1, f"Artista {i}", f"Disco {i}", 1970, cu.NAO_OUVIDO, 0] for i in range(200)]}
+        S = [{x[0] for x in cu.discos_da_semana([l], {"br": 1}, date(2026, 12, 21) + timedelta(7 * k))["itens"]} for k in range(24)]
+        self.assertEqual({len(s) for s in S}, {5})
+        self.assertFalse(any(S[i] & S[j] for i in range(24) for j in range(i + 1, min(24, i + 8))))
+
+    def test_o_que_toca_na_semana_nao_mexe_no_sorteio(self):
+        itens = [[i + 1, f"Artista {i}", f"Disco {i}", 1970] for i in range(60)]
+        lista = {"id": "x", "nome": "X", "de": "Y", "ano": 2020, "sobre": "", "url": "", "fam": "geral", "itens": itens}
+        base, agora = [(uts("2026-12-01 10:00"), "Camel", "Mirage", "Freefall")], datetime(2026, 12, 25, 15, tzinfo=c.FUSO)
+        antes = c.calcular(base, MAPA, agora, [lista])["semana"]
+        ouvi = [(uts("2026-12-22 10:00") + 200 * i, a, d, f"f{i}") for a, d, *_ in antes["itens"] for i in range(5)]
+        self.assertEqual(c.calcular(base + ouvi, MAPA, agora, [lista])["semana"], antes)
+
     def test_nomes_equivalentes(self):
         self.assertEqual(cu.chave("U.K."), cu.chave("UK"))
         self.assertEqual(cu.chave("Jorge Ben Jor"), cu.chave("Jorge Ben"))

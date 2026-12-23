@@ -18,13 +18,16 @@ const semanaDe = s => {
   const a = new Date(s + "T12:00"), b = new Date(a); b.setDate(b.getDate() + 6);
   return `${a.getDate()}${a.getMonth() === b.getMonth() ? "" : ` ${M3[a.getMonth()]}`} a ${b.getDate()} ${M3[b.getMonth()]} ${b.getFullYear()}`;
 };
+/** O dia em Brasília de um instante qualquer, como 2026-12-23. */
+const emBrasilia = q => new Date(q).toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
 const guarda = {
   ler(k, v) { try { return JSON.parse(localStorage.getItem(k)) ?? v; } catch { return v; } },
   por(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sem armazenamento, segue sem lembrar */ } },
 };
-const estado = { periodo: "ult30", tipo: "albums", parte: "tempo", lista: "br500", familia: 0 };
-let guardados = guarda.ler("guardados", null) || guarda.ler("quero", []).map(a => [a, ""]);
-const dispensados = new Set(guarda.ler("dispensados", []));
+const estado = { periodo: "ult30", tipo: "albums", parte: "tempo", lista: "br500", familia: 0, semana: "", estacao: "", posicao: {} };
+const listaGuardada = k => { const v = guarda.ler(k, null); return Array.isArray(v) ? v : null; };
+let guardados = (listaGuardada("guardados") || (listaGuardada("quero") || []).map(a => [a, ""])).filter(g => Array.isArray(g) && typeof g[0] === "string");
+const dispensados = new Set(listaGuardada("dispensados") || []);
 const id = (a, d) => `${a}|${d}`;
 
 /* ---------- peças ---------- */
@@ -84,10 +87,11 @@ const fracao = iso => { const y = +iso.slice(0, 4), a = Date.UTC(y, 0, 1); retur
 function inicio() {
   const S = D.semanas, U = S.length - 1, mx = Math.max(...S.map(s => s[1])), u = D.ult30, dif = u.n - u.antes;
   const parado = Math.floor((Date.now() - new Date(D.meta.last.replace(" ", "T") + "-03:00")) / 864e5);
+  const velho = Math.floor((Date.now() - Date.parse(D.atualizado)) / 864e5), hoje = emBrasilia(Date.now());
   const quando = new Date(D.atualizado).toLocaleString("pt-BR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
   let antes = "";
   const marcas = S.map(s => { const m = s[0].slice(0, 7), r = m !== antes && +m.slice(5) % 3 === 1 ? (m.endsWith("01") ? m.slice(0, 4) : M3[+m.slice(5) - 1]) : ""; antes = m; return `<i style="--h:${(3 + 88 * s[1] / mx).toFixed(1)}px"${r ? ` data-m="${r}"` : ""}></i>`; }).join("");
-  $("#tela").innerHTML = "<h1>Início</h1>" + (parado >= 7 ? `<p class="aviso" role="status">Nada novo há ${parado} dias. Se você ouviu música nesse tempo, confira a conexão com o Spotify.</p>` : "")
+  $("#tela").innerHTML = "<h1>Início</h1>" + (velho >= 2 ? `<p class="aviso" role="status">Estes dados são de ${velho} dias atrás. Se você está com internet, a importação parou.</p>` : parado >= 7 ? `<p class="aviso" role="status">Nada novo há ${parado} dias. Se você ouviu música nesse tempo, confira a conexão com o Spotify.</p>` : "")
     + `<div class="movel deck${guarda.ler("parado", false) ? " parado" : ""}" id="deck"><svg viewBox="0 0 354 264" aria-hidden="true">
       <circle cx="132" cy="132" r="118" fill="var(--prato)"/><circle cx="132" cy="132" r="113.500" fill="none" stroke="var(--metal)" stroke-width="2.200" stroke-dasharray="1.500 5.630"/>
       <g fill="none" stroke="var(--vao)" stroke-opacity=".55"><circle cx="132" cy="132" r="96"/><circle cx="132" cy="132" r="84"/></g><circle cx="132" cy="132" r="3" fill="var(--metal)"/>
@@ -102,12 +106,14 @@ function inicio() {
       <div class="par"><button type="button" class="bt" data-passo="-1">Anterior</button><button type="button" class="bt" data-passo="1">Seguinte</button></div>
       <ol class="fixas"><li></li><li></li></ol>`
     + secao("Últimos 30 dias", `${faixas(u.n)}, ${dif ? `${num(Math.abs(dif))} a ${dif > 0 ? "mais" : "menos"} que` : "o mesmo que"} nos 30 dias anteriores`, lista(u.artists.slice(0, 5).map(a => [a[0], "", num(a[1]), 100 * a[1] / u.artists[0][1]]), 5, true))
-    + secao("Tocou por último", "", lista(D.recentes.map(r => [r[1], r[0], (r[3].slice(0, 10) === D.recentes[0][3].slice(0, 10) ? "" : data(r[3]).slice(0, -5) + ", ") + r[3].slice(11)]), 5))
-    + (u.novos.length ? secao("Estreantes do mês", `${plural(u.novos.length, "artista que você nunca tinha ouvido", "artistas que você nunca tinha ouvido")}`, lista(u.novos.map(a => [a[0], "", plural(a[1], "vez", "vezes")]), 5)) : "")
+    + secao("Tocou por último", "", lista(D.recentes.map(r => [r[1], r[0], (r[3].slice(0, 10) === hoje ? "" : data(r[3]).slice(0, -5) + ", ") + r[3].slice(11)]), 5))
+    + (u.novos.length ? secao("Estreantes dos últimos 30 dias", `${plural(u.novos.length, "artista que você nunca tinha ouvido", "artistas que você nunca tinha ouvido")}`, lista(u.novos.map(a => [a[0], "", plural(a[1], "vez", "vezes")]), 5)) : "")
     + nota("Toque no disco para parar ou voltar a girar.", "O braço do toca-discos anda da borda ao selo de janeiro a dezembro. Quando o disco é de 1990 em diante, entra um CD e o braço descansa. As cores do selo lembram a capa; os brancos ainda estão sem cor.", `${faixas(D.meta.n)} desde ${diaMes(D.meta.first)} de ${D.meta.first.slice(0, 4)}. Atualizado em ${quando}.`);
   const f = $(".fita"), braco = $(".braco"), [volta, vai] = $$("[data-passo]");
-  let i = U, disco = null;
+  const achada = S.findIndex(s => s[0] === estado.semana);
+  let i = achada < 0 ? U : achada, disco = null;
   const diz = () => {
+    estado.semana = i === U ? "" : S[i][0];
     const s = S[i], t = s[2][0], d = s[3];
     $("#q").textContent = semanaDe(s[0]); $("#a").textContent = t ? t[0] : "Silêncio";
     $("#d").textContent = d ? d[0] + (d[1] && !d[0].includes(d[1]) ? `, ${d[1]}` : "") : "\u00a0"; $("#c").textContent = t ? `${num(t[1])} de ${faixas(s[1])}` : "Nenhuma faixa";
@@ -143,7 +149,7 @@ function rankings() {
   else if (t === "albums") { const k = corta(xs.length, quantos); corpo = `<ol class="pilha">${xs.map((x, i) => i < k ? lombada(x) : lombada(x).replace("<li", "<li hidden")).join("")}</ol>${verMais(xs.length, quantos)}`; }
   else corpo = lista(xs.map(x => t === "artists" ? [x[0], "", num(x[1]), 100 * x[1] / xs[0][1]] : [x[1], x[0], num(x[2]), 100 * x[2] / xs[0][2]]), quantos, true);
   $("#tela").innerHTML = "<h1>Rankings</h1>" + seletor("tipo", [["albums", "Discos"], ["artists", "Artistas"], ["tracks", "Faixas"]], t, "O que contar") + seletor("periodo", [["ult30", "30 dias"], ["all", "Tudo"], ...anos.map(a => [a, a])], p, "Período") + corpo
-    + nota(t === "albums" ? "Lombadas com pontas transparentes são de CD, para os discos de 1990 em diante. As cores lembram a capa de cada disco; os brancos ainda estão sem cor." : "", `${faixas(d.n)} de ${num(d.ua)} artistas no período.`);
+    + nota(t === "albums" ? "Lombadas com pontas transparentes são de CD, para os discos de 1990 em diante. As cores lembram a capa de cada disco; os brancos ainda estão sem cor." : "", `${faixas(d.n)} de ${plural(d.ua, "artista", "artistas")} no período.`);
 }
 
 /* ---------- História: o sulco ---------- */
@@ -151,13 +157,15 @@ const SULCO = { R: 156, r: 44 };
 function tempo() {
   const y0 = +D.months[0].m.slice(0, 4), nAnos = +D.months.at(-1).m.slice(0, 4) - y0 + 1, P = (SULCO.R - 8 - SULCO.r) / (nAnos + .5), mx = Math.max(...D.semanas.map(s => s[1]));
   const raio = t => SULCO.R - 2 - P * (t + .5), W = D.semanas.filter(s => s[1]).map(s => { const f = fracao(s[0]), y = +s[0].slice(0, 4) - y0, t = Math.max(0, y + f), r = raio(t), h = Math.max(.8, (P - 3) * s[1] / mx / 2); return `<path data-m="${s[0].slice(0, 7)}" d="M${ponto(r - h, f * 360)}L${ponto(r + h, f * 360)}"/>`; }).join("");
-  tempo.achar = (x, y) => { const g = (Math.atan2(x, -y) / (2 * Math.PI) + 1) % 1, k = Math.max(0, Math.min(nAnos - 1, Math.round((SULCO.R - 2 - Math.hypot(x, y)) / P - .5 - g))), m = `${y0 + k}-${String(Math.min(12, Math.floor(g * 12) + 1)).padStart(2, "0")}`; const i = D.months.findIndex(q => q.m === m); return i < 0 ? null : i; };
+  tempo.achar = (x, y) => { const g = (Math.atan2(x, -y) / (2 * Math.PI) + 1) % 1, k = Math.max(0, Math.min(nAnos - 1, Math.round((SULCO.R - 2 - Math.hypot(x, y)) / P - .5 - g))), a = Date.UTC(y0 + k, 0, 1), m = new Date(a + g * (Date.UTC(y0 + k + 1, 0, 1) - a) + 432e5).toISOString().slice(0, 7); const i = D.months.findIndex(q => q.m === m); return i < 0 ? null : i; };
   let esp = ""; for (let t = 0; t <= nAnos; t += 1 / 60) esp += (esp ? "L" : "M") + ponto(raio(t), t * 360);
   const fim = D.months.length - 1;
   return `<svg class="esfrega" id="sulco" viewBox="-177 -177 354 354" role="img" aria-label="Faixas por semana, numa espiral em que cada volta é um ano"><circle r="${SULCO.R}" fill="var(--pvc)"/><path d="${esp}" fill="none" stroke="var(--sulco)"/><g stroke="var(--risco)" stroke-width="3.2">${W}</g><circle r="${SULCO.r - 4}" id="selo"/><text id="ano" text-anchor="middle" y="-9" style="font-size:22px;font-weight:650"></text><circle r="3" fill="var(--chao)"/>`
     + [["jan", 0, -163, 0], ["abr", 0, -163, 90], ["jul", 0, 173, 0], ["out", 0, -163, -90]].map(([m, x, y, g]) => `<text x="${x}" y="${y}" text-anchor="middle" transform="rotate(${g})">${m}</text>`).join("")
     + `</svg>${agulha("agM", fim, fim, "Mês")}<div class="leitura"><h2 class="um" id="mq"></h2><p class="fraca um" id="mn"></p></div><ol class="fixas"><li></li><li></li><li></li></ol>`
-    + nota("A agulha começa na borda, em janeiro, e cada volta é um ano. Quanto mais comprido o risco, mais você ouviu naquela semana. O selo tem as cores do disco mais ouvido do ano.");
+    + nota("A agulha começa na borda, em janeiro, e cada volta é um ano. Quanto mais comprido o risco, mais você ouviu naquela semana. O selo tem as cores do disco mais ouvido do ano.",
+      D.meta.noise ? `Aqui e no Relógio entram ${num(D.meta.noise)} faixas de chuva e ruído para concentração, que ficam fora dos rankings.` : "",
+      D.meta.dobras ? `O Last.fm marcou ${num(D.meta.dobras)} faixas em dobro, quase todas em 2023 e no começo de 2024. Cada uma conta uma vez só, por isso o total é menor que o de lá.` : "");
 }
 function relogio() {
   const mx = Math.max(...D.heat.flat()), h = D.heat[0].map((_, i) => D.heat.reduce((a, r) => a + r[i], 0)), d = D.heat.map(r => r.reduce((a, b) => a + b, 0));
@@ -178,7 +186,7 @@ function recordes() {
     fato("Sessão mais longa", `${num(ls[3], 1)} horas`, `${faixas(ls[2])} em ${data(ls[0])}: ${q(ls[4])}`)].join("")}</div>`
     + secao("Discos ouvidos inteiros", `Dias em que tocaram pelo menos 80% das faixas conhecidas de um disco. Aconteceu ${num(D.fullAlb.total)} vezes.`, lista(D.fullAlb.top.map(a => [a[1], a[0], plural(a[2], "vez", "vezes")])))
     + secao("Companhias constantes", `Artistas presentes em mais meses, de ${D.nMonths} possíveis`, lista(D.loyal.map(a => [a[0], "", `${a[1]} meses`])))
-    + secao("Paixões relâmpago", "Quase tudo o que você ouviu deles coube em 30 dias", lista(D.flash.map(a => [a[0], `a partir de ${data(a[3])}`, `${a[1]}% de ${num(a[2])}`])))
+    + secao("Paixões relâmpago", "A maior parte do que você ouviu deles coube em 30 dias", lista(D.flash.map(a => [a[0], `a partir de ${data(a[3])}`, `${a[1]}% de ${num(a[2])}`])))
     + secao("Sumidos há mais de um ano", "", lista(D.forgot.map(a => [a[0], `última vez em ${data(a[2])}`, num(a[1])])))
     + secao("Artistas de uma música só", "Pelo menos para você", lista(D.oneSong.map(a => [a[1], a[0], `${a[2]} de ${a[3]}`])));
 }
@@ -235,7 +243,10 @@ function generos() {
     + secao("De onde vem", "", lista(D.countries.map(c => [c[0], enumera(c[2].map(a => a[0])), pct(c[1], ptot, 0), 100 * c[1] / D.countries[0][1]]), 8, true))
     + secao("Quanto é brasileiro", "Por ano", lista(D.brYear.map(b => [String(b[0]), "", `${num(b[1], 0)}%`, b[1]]), 12, true))
     + nota(`Gênero, década e país foram atribuídos artista por artista e cobrem ${num(D.meta.coverage, 0)}% das faixas.`);
-  const de = k => D.genres.filter(g => g.macro === fams[k][0]), sub = k => lista(de(k).map(g => [g.name, enumera(g.top.slice(0, 4).map(a => a[0])), num(g.n)]), 12);
+  const de = k => D.genres.filter(g => g.macro === fams[k][0]), sub = k => {
+    const gs = de(k).map(g => [g.name, enumera(g.top.slice(0, 4).map(a => a[0])), num(g.n)]), ruido = fams[k][0] === "other" ? D.meta.noise : 0, sem = fams[k][2] - de(k).reduce((a, g) => a + g.n, 0) - ruido;
+    return lista([...gs, ...(sem > 0 ? [["Sem gênero anotado", "Artistas que você ouviu poucas vezes", num(sem)]] : []), ...(ruido ? [["Chuva e ruído", "Para dormir ou se concentrar", num(ruido)]] : [])], 12);
+  };
   reservar($("#gs"), fams.map((_, k) => sub(k)));
   let volta = 0;
   const diz = k => {
@@ -254,10 +265,10 @@ function generos() {
 /* ---------- Descobrir: o rádio ---------- */
 const temGuardado = (a, d) => guardados.some(g => id(...g) === id(a, d));
 const botGuarda = (a, d, classe = "guardar") => `<button type="button" class="${classe}" data-guarda="${esc(JSON.stringify([a, d]))}" aria-pressed="${temGuardado(a, d)}">${temGuardado(a, d) ? "Guardado" : "Guardar"}</button>`;
-const posto = ([l, p]) => { const L = D.listas.find(x => x.id === l); return `${p ? `${p}º entre ${L.nome[0].toLowerCase() + L.nome.slice(1)}` : `um dos ${L.nome}`} (${L.de})`; };
-const solto = (xs, k) => `<ul class="solta">${xs.map((x, i) => `<li${i >= corta(xs.length, k) ? " hidden" : ""}><a target="_blank" rel="noopener" href="${esc(x.u)}">${esc(x.t.replace(/\s*\|\s*Alta Fidelidade$/, ""))}</a><small>${esc(x.f)}, ${data(x.d).slice(0, -5)}</small></li>`).join("")}</ul>${verMais(xs.length, k)}`;
+const posto = ([l, p]) => { const L = D.listas.find(x => x.id === l); return `${p ? `${p}º entre ${L.nome[0].toLowerCase() + L.nome.slice(1)}` : `um dos ${L.nome.replace(/^Os /, "")}`} (${L.de})`; };
+const solto = (xs, k) => `<ul class="solta">${xs.map((x, i) => `<li${i >= corta(xs.length, k) ? " hidden" : ""}><a target="_blank" rel="noopener" href="${esc(x.u)}">${esc(x.t.replace(/\s*\|\s*Alta Fidelidade$/, ""))}</a><small>${esc(x.f)}, ${data(emBrasilia(x.d)).slice(0, -5)}</small></li>`).join("")}</ul>${verMais(xs.length, k)}`;
 function estacoes(discos) {
-  const F = [...new Set(discos.map(x => x.f))], c = $(".est"), bs = $$("button", c), pos = {}, cen = b => b.offsetLeft + b.offsetWidth / 2 - c.clientWidth / 2;
+  const F = [...new Set(discos.map(x => x.f))], c = $(".est"), bs = $$("button", c), pos = estado.posicao, cen = b => b.offsetLeft + b.offsetWidth / 2 - c.clientWidth / 2;
   const conta = x => x.n === null ? "Série do canal" : x.n ? `Você já ouviu ${plural(x.n, "vez", "vezes")}` : "Ainda não está no seu histórico";
   // Quem tem estação própria não precisa citar ninguém. Se o vídeo não é sobre um disco, a frase do título fica no texto, inteira.
   const cita = x => "n" in x ? x.disco ? conta(x) + "." : `“${esc(x.al)}”` : `A resenha cita ${enumera(x.c.slice(0, 4).map(a => `<b>${esc(a)}</b>`))}, que você ouve.`;
@@ -265,16 +276,16 @@ function estacoes(discos) {
   const [ler, ouvir] = $$(".radio .par a"), outra = $("#outra");
   reservar($("#rt"), discos.map(cita));
   const pinta = () => {
-    const xs = discos.filter(x => x.f === F[at]), k = (pos[at] || 0) % xs.length, x = xs[k];
-    $("#rq").textContent = `${data(x.d).slice(0, -5)}${x.q ? `, por ${x.q}` : ""}`; $("#ra").textContent = x.a; $("#rd").textContent = x.disco === false ? conta(x) : x.al; $("#rt").innerHTML = cita(x);
+    const xs = discos.filter(x => x.f === F[at]), k = (pos[F[at]] || 0) % xs.length, x = xs[k];
+    $("#rq").textContent = `${data(emBrasilia(x.d)).slice(0, -5)}${x.q ? `, por ${x.q}` : ""}`; $("#ra").textContent = x.a; $("#rd").textContent = x.disco === false ? conta(x) : x.al; $("#rt").innerHTML = cita(x);
     ler.href = x.u; ler.textContent = x.k === "video" ? "Ver" : "Ler"; const al = x.disco === false ? "" : x.al; ouvir.href = spotify(x.a, al); $("#rg").innerHTML = botGuarda(x.a, al, "bt"); ouvir.style.visibility = $("#rg").style.visibility = x.n === null ? "hidden" : "";
     outra.textContent = xs.length > 1 ? `Próxima (${k + 1} de ${xs.length})` : "Só esta"; outra.disabled = xs.length < 2;
   };
-  const diz = k => { if (k === at) return; at = k; bs.forEach((b, j) => b.setAttribute("aria-pressed", j === k)); pinta(); };
-  outra.onclick = () => { pos[at] = (pos[at] || 0) + 1; pinta(); };
+  const diz = k => { if (k === at) return; at = k; estado.estacao = F[k]; bs.forEach((b, j) => b.setAttribute("aria-pressed", j === k)); pinta(); };
+  outra.onclick = () => { pos[F[at]] = (pos[F[at]] || 0) + 1; pinta(); };
   c.onscroll = () => { let m = 0; bs.forEach((b, j) => { if (Math.abs(cen(b) - c.scrollLeft) < Math.abs(cen(bs[m]) - c.scrollLeft)) m = j; }); diz(m); };
   bs.forEach(b => { b.onclick = () => c.scrollTo({ left: cen(b), behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); });
-  const inicio = Math.max(0, discos.findIndex(x => !("n" in x))), k0 = F.indexOf(discos[inicio].f);
+  const inicio = Math.max(0, discos.findIndex(x => !("n" in x))), k0 = F.includes(estado.estacao) ? F.indexOf(estado.estacao) : F.indexOf(discos[inicio].f);
   c.scrollLeft = cen(bs[k0]); diz(k0);
 }
 function quadro() {
@@ -380,10 +391,10 @@ function relatorios() {
   let d = null, r = null, foto = null, espera = 0;
   if (!envia) manda.textContent = "Baixar imagem";
   const conta = () => {
-    const ps = periodos(rel.modo), [periodo, ini, fim] = ps[rel.k[rel.modo] || 0], ult = nDia(ultimo);
     if (!d) return;
+    const ps = periodos(rel.modo), [periodo, ini, fim] = ps[rel.k[rel.modo] || 0], ult = d.zero + d.dias.at(-1)[0]; // sem internet, pode ser de antes do resto
     const { linhas: xs, total } = contar(d, rel.tipo, ini, fim, rel.n);
-    r = { tipo: rel.tipo, linhas: xs, titulo: titulo(rel.tipo, xs.length), periodo, rodape: `${faixas(total)} no período${fim >= ult && ini <= ult ? `, até ${data(ultimo)}` : ""}` };
+    r = { tipo: rel.tipo, linhas: xs, titulo: titulo(rel.tipo, xs.length), periodo, rodape: `${faixas(total)} no período${fim >= ult && ini <= ult ? `, até ${data(isoDe(ult))}` : ""}` };
     $("#kt").textContent = r.titulo; $("#kd").innerHTML = cds(xs, "var(--chao)", "var(--branco)");
     $("#rl").innerHTML = xs.length ? `<ol class="linhas num">${xs.map((x, i) => linhaRel(x, i, rel.tipo)).join("")}</ol><p class="fraca" style="margin-top:14px">${r.rodape}</p>` : `<p class="fraca">Nada tocou neste período.</p>`;
     manda.disabled = copia.disabled = !xs.length; copia.textContent = "Copiar texto";
@@ -411,7 +422,7 @@ function relatorios() {
       const b = await (foto ||= fotografar(deste)), f = new File([b], nome, { type: "image/png" });
       if (envia) await navigator.share({ files: [f] });
       else { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = nome; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
-    } catch (e) { if (e.name !== "AbortError") { console.error(e); foto = null; manda.textContent = "Tente de novo"; setTimeout(() => { manda.textContent = envia ? "Compartilhar" : "Baixar imagem"; }, 2000); } }
+    } catch (e) { if (e.name !== "AbortError" && e.name !== "InvalidStateError") { console.error(e); if (e.name !== "NotAllowedError") foto = null; manda.textContent = "Tente de novo"; setTimeout(() => { manda.textContent = envia ? "Compartilhar" : "Baixar imagem"; }, 2000); } }
   };
   quando();
   abrirDiario().then(x => { if (!$("#rl")) return; d = x; conta(); }).catch(e => { console.error(e); if ($("#rl")) $("#rl").innerHTML = `<p class="fraca">Não consegui abrir o histórico. Confira a internet e volte a esta aba.</p>`; });
@@ -419,7 +430,7 @@ function relatorios() {
 
 /* ---------- navegação ---------- */
 const telas = { inicio, rankings, historia, generos, descobrir, relatorios };
-const atual = () => telas[location.hash.slice(1)] ? location.hash.slice(1) : "inicio";
+const atual = () => Object.hasOwn(telas, location.hash.slice(1)) ? location.hash.slice(1) : "inicio";
 function mostrar(topo) {
   const k = atual(); telas[k]();
   $$("nav a").forEach(a => a.hash === "#" + k ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
@@ -434,17 +445,20 @@ document.addEventListener("click", e => {
     const [a, d] = JSON.parse(g.dataset.guarda), tem = temGuardado(a, d);
     guardados = tem ? guardados.filter(q => id(...q) !== id(a, d)) : [...guardados, [a, d]]; guarda.por("guardados", guardados);
     $$("[data-guarda]").filter(q => q.dataset.guarda === g.dataset.guarda).forEach(q => { q.setAttribute("aria-pressed", !tem); q.textContent = tem ? "Guardar" : "Guardado"; }); // a lista se refaz na próxima visita, sem a tela pular
-  } else if (x) { dispensados.add(x.dataset.dispensa); guarda.por("dispensados", [...dispensados]); x.closest("li").remove(); }
+  } else if (x) { dispensados.add(x.dataset.dispensa); guarda.por("dispensados", [...dispensados]); const ul = x.closest("ul"); x.closest("li").remove(); if (!ul.children.length) manter(() => mostrar()); }
   else if (e.target.id === "volta") { dispensados.clear(); guarda.por("dispensados", []); mostrar(true); }
 });
-addEventListener("hashchange", () => D && mostrar(true));
+addEventListener("hashchange", () => { estado.semana = ""; if (D) mostrar(true); });
 let largura = innerWidth; addEventListener("resize", () => { if (D && innerWidth !== largura) { largura = innerWidth; manter(() => mostrar()); } });
 async function carregar() {
   const r = await fetch("dados.json"); if (!r.ok) throw new Error(r.status);
-  const novo = await r.json(), mudou = !D || novo.atualizado !== D.atualizado; D = novo; if (mudou) diario = null; return mudou;
+  const novo = await r.json().catch(async e => { const g = await caches.match("dados.json"); if (!g) throw e; return g.json(); }); // veio cortado
+  const mudou = !D || novo.atualizado !== D.atualizado; D = novo;
+  if (mudou) { diario = null; fetch("diario.json").catch(() => {}); } // deixa os Relatórios em dia também para quando faltar internet
+  return mudou;
 }
 moldes();
 carregar().then(() => document.fonts.ready).then(() => mostrar()).catch(e => { console.error(e); $("#tela").innerHTML = `<p class="carregando">Não consegui carregar os dados. Confira a internet e abra o app de novo.</p>`; });
 // O app fica aberto em segundo plano: ao voltar, busca o que mudou.
-document.addEventListener("visibilitychange", () => { if (!document.hidden && D) carregar().then(m => m && manter(() => mostrar())).catch(() => {}); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) carregar().then(m => m && manter(() => mostrar())).catch(() => {}); });
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});

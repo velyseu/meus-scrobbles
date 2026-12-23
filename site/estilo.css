@@ -116,7 +116,7 @@ svg text { fill: var(--fraca); font-size: 13px }
 
 /* Tocador de CD */
 .cdp { padding: 18px }
-#cdg { position: relative; max-width: 300px; aspect-ratio: 1; margin: auto; cursor: pointer }
+#cdg { position: relative; overflow: hidden; max-width: 300px; aspect-ratio: 1; margin: auto; cursor: pointer }
 #cdg svg { position: absolute; inset: 0 }
 .fatias { will-change: transform }
 .fatias.anda { transition: transform .7s cubic-bezier(.3, .7, .3, 1) }
@@ -146,7 +146,7 @@ svg text { fill: var(--fraca); font-size: 13px }
 .guardar { width: 5.2em; text-align: left }
 .progresso { height: 4px; background: linear-gradient(90deg, var(--tinta) var(--x), var(--linha) 0); margin: 14px 0 8px }
 .solta li { border-bottom: 1px solid var(--linha); padding: 12px 0 }
-.solta a { text-underline-offset: 3px; text-decoration-color: var(--metal) }
+.solta a { overflow-wrap: anywhere; text-underline-offset: 3px; text-decoration-color: var(--metal) }
 .solta small { display: block; color: var(--fraca); font-size: .92rem; margin-top: 2px }
 
 /* Relatórios: CDs empilhados, vistos de cima */

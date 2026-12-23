@@ -6,22 +6,22 @@ que lembram a capa: [artista, disco, ano, "base faixa filete"]. Sem cores anotad
 import re
 from collections import Counter, defaultdict
 
-from curadoria import chave, chave_disco, formas
+from curadoria import chave, formas, letras
 
 # Só o que é informação de edição; "(1974)", "(Vol 1)" e "(Blue Album)" fazem parte do nome.
-EDICAO = re.compile(r"\s*[(\[][^)\]]*(remaster|deluxe|mix|edition|edição|version|versão|expanded|anniversary|mono|stereo|bonus)[^)\]]*[)\]]"
+EDICAO = re.compile(r"\s*[(\[][^)\]]*(remaster|deluxe|mix|edition|edição|version|versão|expanded|anniversary|mono|stereo|b[oô]nus|standard|archive)[^)\]]*[)\]]+"
                     r"|\s*[-–:]\s*[^-–:]*(remaster|deluxe|edition|anniversary)[^-–:]*$|\s+\d+th anniversary.*$", re.I)
 SO_ANO = re.compile(r"\((19\d\d|20\d\d)\)\s*$")
 
 
 def limpo(disco):
-    return EDICAO.sub("", disco).strip(' "“”') or disco
+    d = EDICAO.sub("", disco).strip()
+    return (d[1:-1] if len(d) > 2 and d[0] in '"“' and d[-1] in '"”' else d) or disco
 
 
 def identidade(artista, disco):
-    """Junta as edições do mesmo disco, mas separa homônimos que o Spotify distingue pelo ano."""
-    ano = SO_ANO.search(disco)
-    return chave(artista), chave_disco(disco) + (ano[1] if ano else "")
+    """Junta as edições do mesmo disco. O que mais houver entre parênteses separa: (1974), (Vol. 1), (Teal Album)."""
+    return chave(artista), letras(limpo(disco)) or letras(disco)
 
 
 class Fichas:

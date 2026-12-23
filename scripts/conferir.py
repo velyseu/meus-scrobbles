@@ -26,6 +26,8 @@ def main():
             "Nolan Brownwood", "Rustin Brown", "Focus Noise Sounds", "Brown Noise Ocean Sounds")
     mapa["artistas"] = {a: v for a, v in mapa["artistas"].items() if v["g"] != "no"}
     modulo.RUIDO = re.compile("^(" + "|".join(nove) + ") \\|")
+    modulo.CHUVA = modulo.EDICAO_DA_FAIXA = re.compile("(?!)")  # regras que vieram depois; as de arrumar.py também ficam de fora
+    modulo.nu = str
     D = calcular(linhas, mapa)
     ma, mr, ra, rr = D["math"], ref["math"], D["rec"], ref["rec"]
     itens = [("Scrobbles", D["meta"]["n"], ref["meta"]["n"])]

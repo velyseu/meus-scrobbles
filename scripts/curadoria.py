@@ -7,17 +7,22 @@ import math
 import random
 import re
 import unicodedata
+import zlib
 from collections import Counter, defaultdict
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 EDICAO = re.compile(r"\s*[(\[][^)\]]*[)\]]|\s+[-–:]\s+.*(remaster|deluxe|edition|edição|version|mono|stereo|anniversary|expanded|vol).*$", re.I)
 PARTES = re.compile(r"\s*(?:,|&|/|\+|\be\b|\band\b|\bwith\b|\bfeat\.?|\bcom\b|\bhis orchestra\b)\s*", re.I)
+PARTE = re.compile(r"[(\[]((?:pt|part|parte)s?\.?)\s*(\w+)[)\]]", re.I)  # "(Pt. I)" e "(Pt. II)" são faixas diferentes
 NAO_E_DISCO = re.compile(r"\b(discos|livros|discografia|aquarium|radio free|videodrome|various artists|v[áa]rios artistas|underground medicine|"
                          r"best of 20|melhores|live sessions|top \d|\d+ (albums|songs))\b|#\d", re.I)
 APELIDOS = {"jorgebenjor": "jorgeben", "tomjobim": "antoniocarlosjobim", "jimihendrixexperience": "jimihendrix",
-            "mothers": "mothersofinvention"}
+            "mothers": "mothersofinvention", "jupitermaca": "jupiterapple", "pfm": "premiataforneriamarconi",
+            "laurynhill": "mslaurynhill", "yusuf": "catstevens", "publicimagelimited": "publicimageltd"}
 OUTRO_NOME = {("tylerthecreator", "scumfuckflowerboy"): "flowerboy", ("ledzeppelin", "untitled"): "ledzeppeliniv",
-              ("beatles", "whitealbum"): "beatles"}
+              ("beatles", "whitealbum"): "beatles", ("frankocean", "blond"): "blonde",
+              ("secosmolhados", "avoltadesecosmolhados"): "secosmolhados1973"}  # relançamento com o disco de 1973 inteiro
+REVEZA = 8  # um disco só concorre ao sorteio uma vez a cada tantas semanas
 CONHECIDO = 15  # com mais execuções que isso, o artista não é novidade para a semana
 NAO_OUVIDO, COMECADO, OUVIDO, DUVIDA = range(4)
 # Estes têm estação própria no rádio, citem ou não alguém que eu ouço: fonte -> nome da estação.
@@ -54,8 +59,8 @@ def formas(disco, artista, ano=None):
     sem_artigo = letras(re.sub(r"^(the|os?|as?|é|uma?)\s+", "", EDICAO.sub("", disco), flags=re.I))
     if sem_artigo and sem_artigo != a:  # "Os Mutantes" e "Mutantes" são discos diferentes
         f.add(sem_artigo)
-    if ano and d == a:
-        f.add(f"{a}{ano}")  # discos homônimos, que o Spotify distingue pelo ano: "Tim Maia 1971"
+    if ano:
+        f.add(f"{d}{ano}")  # discos homônimos, separados pelo ano: "Tim Maia (1971)"
     return f
 
 
@@ -66,7 +71,7 @@ class Acervo:
             for a in chaves_artista(s.a):
                 self.artistas[a] += 1
                 if s.al:
-                    faixas[a, s.al].add(chave_disco(s.t))
+                    faixas[a, s.al].add(chave_disco(PARTE.sub(r" \1 \2", s.t)))
         self.por_artista = defaultdict(list)
         for (a, al), ts in faixas.items():
             self.por_artista[a].append((chave_disco(al), formas(al, a), ts))
@@ -79,13 +84,17 @@ class Acervo:
         """Quantas faixas do disco já ouvi, somadas as edições, e se o ano no título confirma qual disco é."""
         d, n, certo = chave_disco(disco), 0, False
         for a in chaves_artista(artista):
-            nomes, ts = formas(disco, a, ano), set()
+            nomes, datado, exato, prefixo = formas(disco, a, ano), set(), set(), set()
             for x, fs, t in self.por_artista[a]:
+                if f"{d}{ano}" in fs:
+                    datado |= t
+                elif fs & nomes:
+                    exato |= t
                 # O prefixo cobre subtítulos: "Tropicália" e "Tropicália ou Panis et Circencis".
-                if fs & nomes or (min(len(x), len(d)) >= 9 and (x.startswith(d) or d.startswith(x))):
-                    ts |= t
-                    certo |= f"{a}{ano}" in fs
-            n = max(n, len(ts))
+                elif min(len(x), len(d)) >= 9 and (x.startswith(d) or d.startswith(x)):
+                    prefixo |= t
+            certo |= bool(datado)
+            n = max(n, len(datado or exato or prefixo))
         return n, certo
 
 
@@ -107,7 +116,9 @@ def cruzar(listas, acervo):
 
 def discos_da_semana(cruzadas, pesos, segunda, quantos=5):
     """Sorteia entre os discos mais bem colocados que ainda não ouvi. A área (música brasileira, prog,
-    metal ou geral) pesa conforme o que ouvi nos últimos 90 dias. A semente é a semana."""
+    metal ou geral) pesa conforme o que ouvi nos últimos 90 dias. A semente é a semana, e cada disco só
+    concorre numa de cada oito, para não voltar logo."""
+    vez = (segunda - date(2026, 12, 21)).days // 7 % REVEZA
     rnd = random.Random(segunda.isoformat())
     onde, nota, dados, fam = defaultdict(list), Counter(), {}, defaultdict(set)
     for l in cruzadas:
@@ -121,7 +132,10 @@ def discos_da_semana(cruzadas, pesos, segunda, quantos=5):
                 fam[l["fam"]].add(c)
             else:
                 dados[c] = None
-    filas = {f: sorted((c for c in cs if dados[c]), key=lambda c: (-nota[c], c))[:40] for f, cs in fam.items()}
+    filas = {f: sorted((c for c in cs if dados[c]), key=lambda c: (-nota[c], c))[:80] for f, cs in fam.items()}
+    da_vez = {f: [c for c in cs if zlib.crc32("|".join(c).encode()) % REVEZA == vez] for f, cs in filas.items()}
+    if len({c[0] for cs in da_vez.values() for c in cs}) >= quantos:
+        filas = da_vez
     peso, out, artistas = {f: pesos.get(f, 0) + 0.05 for f in filas}, [], set()
     while len(out) < quantos and any(filas.values()):
         f = rnd.choices(sorted(filas), [peso[x] if filas[x] else 0 for x in sorted(filas)])[0]
@@ -195,5 +209,6 @@ def montar(D, ss, listas, imprensa, brasileiros, total, agora, hoje):
     pesos = Counter("br" if s.a in brasileiros else s.m if s.m in ("prog", "metal") else "geral" for s in rec)
     pesos = {k: v / len(rec) for k, v in pesos.items()} if rec else {}
     D["listas"] = cruzar(listas, Acervo(ss))
-    D["semana"] = discos_da_semana(D["listas"], pesos, segunda)
+    antes = [s for s in ss if s.dia < segunda]  # o que toca durante a semana não mexe no sorteio dela
+    D["semana"] = discos_da_semana(cruzar(listas, Acervo(antes)), pesos, segunda)
     D["banca"] = banca(imprensa, total, agora)

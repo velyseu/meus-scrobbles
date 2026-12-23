@@ -12,7 +12,8 @@ from datetime import date, datetime, timedelta, timezone
 from statistics import mean, median
 from zoneinfo import ZoneInfo
 
-from comum import DIARIO, DISCOS, GENEROS, IMPRENSA, LISTAS, SAIDA, gravar_texto, ler_scrobbles
+from arrumar import EDICAO_DA_FAIXA, historico, nu
+from comum import DIARIO, DISCOS, GENEROS, IMPRENSA, LISTAS, SAIDA, gravar_texto
 from curadoria import montar
 from discos import Fichas, diario, disco_da_semana, estante, limpo
 
@@ -20,6 +21,8 @@ FUSO = ZoneInfo("America/Sao_Paulo")
 MIN_POR_FAIXA = 3.5
 PAUSA = 30 * 60
 RUIDO = re.compile(r"\b(brown|white|pink|green) noise\b|ru[ií]do (marrom|branco|rosa)", re.I)
+# Uma noite de sons para dormir traz dezenas de "artistas" que ninguém cadastra: o trecho todo é ruído.
+CHUVA = re.compile(r"noise|ru[ií]do|rumore|rain|storm|thunder|sleep|chuva|slumber|шум|tiếng ồn", re.I)
 REMASTER = re.compile(r"remaster", re.I)
 TURNOS = [("Madrugada", "0h às 6h", 0), ("Manhã", "6h às 12h", 6),
           ("Tarde", "12h às 18h", 12), ("Noite", "18h às 24h", 18)]
@@ -45,13 +48,28 @@ def preparar(linhas, mapa):
         s.dia = s.dt.date()
         s.mes, s.ano, s.h, s.wd = s.dia.isoformat()[:7], str(s.dia.year), s.dt.hour, s.dia.weekday()
         info = art.get(a.casefold(), {})
-        s.g = info.get("g")
+        s.g = info.get("g") if info.get("g") in fam else None  # um código que não existe não pode derrubar o app
         s.ruido = s.g == "no" or (s.g is None and bool(RUIDO.search(f"{a} | {al} | {t}")))
         if s.ruido:
             s.g = "no"
-        s.m = fam.get(s.g, "other")
         out.append(s)
+    for s in sons_para_dormir(out, art):
+        s.ruido, s.g = True, "no"
+    for s in out:
+        s.m = fam.get(s.g, "other")
     return out
+
+
+def sons_para_dormir(todos, cadastrados):
+    """Trechos de 8 ou mais faixas seguidas, só de artistas sem cadastro, em que 40% falam de chuva, ruído ou sono."""
+    trecho = []
+    for s in [*todos, None]:
+        if s and s.a.casefold() not in cadastrados and (not trecho or s.uts - trecho[-1].uts <= PAUSA):
+            trecho.append(s)
+            continue
+        if len(trecho) >= 8 and sum(bool(CHUVA.search(f"{x.a} | {x.al} | {x.t}")) for x in trecho) >= 0.4 * len(trecho):
+            yield from trecho
+        trecho = [s] if s and s.a.casefold() not in cadastrados else []
 
 
 def top(it, n):
@@ -163,8 +181,9 @@ def albuns_inteiros(ss):
     conhecidas, por_dia = defaultdict(set), defaultdict(set)
     for s in ss:
         if s.al:
-            conhecidas[s.a, s.al].add(s.t)
-            por_dia[s.a, s.al, s.dia].add(s.t)
+            faixa = nu(EDICAO_DA_FAIXA.sub("", s.t))  # "N.I.B. - 2009 Remaster" e "N.I.B. (2009 - Remaster)" são uma só
+            conhecidas[s.a, s.al].add(faixa)
+            por_dia[s.a, s.al, s.dia].add(faixa)
     c = Counter((a, al) for (a, al, _), ts in por_dia.items()
                 if len(conhecidas[a, al]) >= 5 and len(ts) >= 0.8 * len(conhecidas[a, al]))
     return {"total": sum(c.values()), "distinct": len(c),
@@ -186,7 +205,7 @@ def semanas(ss, fichas):
     return out
 
 
-def calcular(linhas, mapa, agora=None, listas=(), imprensa=None, discos=()):
+def calcular(linhas, mapa, agora=None, listas=(), imprensa=None, discos=(), dobras=0):
     agora = agora or datetime.now(timezone.utc)
     todos = preparar(sorted(linhas), mapa)
     ss = [s for s in todos if not s.ruido]
@@ -213,7 +232,7 @@ def calcular(linhas, mapa, agora=None, listas=(), imprensa=None, discos=()):
                  "hours": round(len(todos) * MIN_POR_FAIXA / 60), "tagged": len({s.a for s in todos if s.g}),
                  "coverage": r1(100 * sum(total[a] for a in marcados) / n),
                  "remaster": sum(1 for s in todos if REMASTER.search(s.t)),
-                 "noise": len(todos) - n}
+                 "noise": len(todos) - n, "dobras": dobras}
 
     grupos = defaultdict(list)
     for s in todos:
@@ -392,11 +411,12 @@ def calcular(linhas, mapa, agora=None, listas=(), imprensa=None, discos=()):
 
 def main():
     ler = lambda p, vazio: json.loads(p.read_text(encoding="utf-8")) if p.exists() else vazio
-    D = calcular(ler_scrobbles(), ler(GENEROS, None), listas=ler(LISTAS, []), imprensa=ler(IMPRENSA, {}), discos=ler(DISCOS, []))
+    linhas, dobras = historico()
+    D = calcular(linhas, ler(GENEROS, None), listas=ler(LISTAS, []), imprensa=ler(IMPRENSA, {}), discos=ler(DISCOS, []), dobras=dobras)
     gravar_texto(DIARIO, json.dumps(D.pop("diario"), ensure_ascii=False, separators=(",", ":")))
     gravar_texto(SAIDA, json.dumps(D, ensure_ascii=False, separators=(",", ":")))
     m = D["meta"]
-    print(f"{m['n']} scrobbles, {m['artists']} artistas, {m['coverage']}% com gênero, até {m['last']}.")
+    print(f"{m['n']} scrobbles ({dobras} dobrados de fora), {m['artists']} artistas, {m['coverage']}% com gênero, até {m['last']}.")
 
 
 if __name__ == "__main__":

@@ -26,6 +26,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from arrumar import historico
 from calcular import FUSO, preparar
 from comum import DISCOS, FONTES, GENEROS, IMPRENSA, LISTAS, RAIZ, gravar_texto, ler_scrobbles
 from curadoria import chave
@@ -256,7 +257,7 @@ def main():
     if sys.argv[1:] and (sys.argv[1] != "preencher" or len(sys.argv) != 3):
         sys.exit(__doc__)
     mapa, discos, sem = ler(GENEROS, {}), ler(DISCOS, []), ler(SEM_RESPOSTA, {})
-    ss = [s for s in preparar(ler_scrobbles(), mapa) if not s.ruido]
+    ss = [s for s in preparar(historico()[0], mapa) if not s.ruido]
     fichas = Fichas(discos, ler(LISTAS, []), {a: int(x["decada"]) for a, x in mapa["artistas"].items() if x.get("decada")})
     artistas, ds = faltam(ss, mapa, fichas, sem, hoje)
     if sys.argv[1:]:
