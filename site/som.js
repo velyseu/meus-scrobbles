@@ -39,17 +39,21 @@ function oficina(c) {
     },
   };
   const varia = f => f * (1 + (Math.random() - .5) * .08);
+  let motor = null; // o último giro do CD
   const SONS = {
     pousa(t) { batida(t, 170, 75, .1, .34); batida(t, 480, 210, .045, .2); sopro(t, { tipo: "lowpass", f0: 1500, dur: .06, vol: .3 }); sopro(t + .055, { f0: 2600, dur: .012, vol: .16 }); },
     levanta(t) { sopro(t, { f0: 2200, dur: .014, vol: .24 }); batida(t, 330, 160, .05, .16); },
     dente(t, forte) { const f = varia(forte ? 1150 : 1850); batida(t, f, f * .7, forte ? .03 : .016, forte ? .2 : .1, "triangle"); sopro(t, { f0: forte ? 2300 : 3400, q: 1.4, dur: .01, vol: forte ? .3 : .17 }); },
     sai(t) { sopro(t, { f0: 650, f1: 2500, q: .7, sobe: .2, dur: .56, vol: .2 }); sopro(t + .04, { f0: 3800, f1: 5200, q: 1.2, sobe: .15, dur: .42, vol: .06 }); batida(t + .5, 210, 120, .06, .15); },
     guarda(t) { sopro(t, { f0: 2300, f1: 600, q: .7, sobe: .05, dur: .3, vol: .18 }); batida(t + .24, 180, 95, .07, .2); },
+    /** Um motor macio, que acelera e assenta, e o ar que o disco move. Trocar depressa não empilha: o giro novo cala o anterior. */
     cd(t) {
-      const o = c.createOscillator(), h = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain(); o.type = "sawtooth"; h.type = "sine"; f.type = "lowpass"; f.frequency.value = 1500;
-      for (const [x, m] of [[o, 1], [h, 3.02]]) { x.frequency.setValueAtTime(110 * m, t); x.frequency.exponentialRampToValueAtTime(430 * m, t + .32); x.frequency.exponentialRampToValueAtTime(150 * m, t + .72); x.connect(f); x.start(t); x.stop(t + .8); }
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.06, t + .16); g.gain.linearRampToValueAtTime(.04, t + .5); g.gain.linearRampToValueAtTime(0, t + .76); f.connect(g).connect(saida);
-      sopro(t, { f0: 900, f1: 2100, q: .6, sobe: .3, dur: .75, vol: .07 }); for (const q of [.6, .67]) { batida(t + q, 940, 700, .018, .09, "square"); }
+      const tudo = c.createGain(), g = c.createGain(), ar = c.createGain(), f = c.createBiquadFilter(), h = c.createBiquadFilter(), s = c.createBufferSource(); tudo.connect(saida);
+      motor?.gain.setTargetAtTime(0, t, .03); motor = tudo;
+      f.type = "lowpass"; f.frequency.value = 520; f.connect(g).connect(tudo); h.type = "bandpass"; h.Q.value = .5; s.buffer = branco; s.loop = true; s.connect(h).connect(ar).connect(tudo);
+      for (const [m, v] of [[1, 1], [2, .35]]) { const o = c.createOscillator(), k = c.createGain(); k.gain.value = v; o.frequency.setValueAtTime(95 * m, t); o.frequency.exponentialRampToValueAtTime(215 * m, t + .38); o.frequency.exponentialRampToValueAtTime(120 * m, t + .85); o.connect(k).connect(f); o.start(t); o.stop(t + .95); }
+      h.frequency.setValueAtTime(380, t); h.frequency.exponentialRampToValueAtTime(820, t + .38); h.frequency.exponentialRampToValueAtTime(420, t + .85); s.start(t, Math.random()); s.stop(t + .95);
+      for (const [x, v] of [[g, .05], [ar, .07]]) { x.gain.setValueAtTime(0, t); x.gain.linearRampToValueAtTime(v, t + .22); x.gain.setTargetAtTime(0, t + .42, .13); }
     },
     sulco(t, k = .5) { sopro(t, { f0: 500 + 2300 * k, q: .9, sobe: .008, dur: .1, vol: .05 + .36 * k }); if (k > .45) batida(t, 240, 150, .04, .16 * k); },
     botao(t) { sopro(t, { f0: 2500, q: 1.1, dur: .009, vol: .3 }); batida(t, 340, 190, .028, .22); sopro(t + .075, { f0: 3300, q: 1.1, dur: .007, vol: .13 }); },
