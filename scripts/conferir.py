@@ -26,14 +26,14 @@ def main():
             "Nolan Brownwood", "Rustin Brown", "Focus Noise Sounds", "Brown Noise Ocean Sounds")
     mapa["artistas"] = {a: v for a, v in mapa["artistas"].items() if v["g"] != "no"}
     modulo.RUIDO = re.compile("^(" + "|".join(nove) + ") \\|")
-    modulo.CHUVA = modulo.EDICAO_DA_FAIXA = re.compile("(?!)")  # regras que vieram depois; as de arrumar.py também ficam de fora
-    modulo.nu = str
+    modulo.CHUVA = re.compile("(?!)")  # regra que veio depois; as de arrumar.py também ficam de fora
     D = calcular(linhas, mapa)
     ma, mr, ra, rr = D["math"], ref["math"], D["rec"], ref["rec"]
     itens = [("Scrobbles", D["meta"]["n"], ref["meta"]["n"])]
     itens += [(n, D["meta"][k], ref["meta"][k]) for n, k in (
         ("Artistas", "artists"), ("Álbuns", "albums"), ("Faixas", "tracks"), ("Dias com música", "activeDays"),
-        ("Scrobbles de ruído", "noise"), ("Faixas com Remaster", "remaster"))]
+        ("Scrobbles de ruído", "noise"))]
+    itens += [("Faixas com Remaster", sum("remaster" in t.lower() for *_, t in linhas), ref["meta"]["remaster"])]
     itens += [(f"Artista nº 1 de {y}", D["years"][y]["artists"][0], ref["years"][y]["artists"][0])
               for y in ("2023", "2024", "2025", "2026")]
     itens += [("Cinco primeiros artistas", D["years"]["all"]["artists"][:5], ref["years"]["all"]["artists"][:5]),

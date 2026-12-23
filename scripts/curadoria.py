@@ -11,6 +11,8 @@ import zlib
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta
 
+from imprensa import FEEDS
+
 EDICAO = re.compile(r"\s*[(\[][^)\]]*[)\]]|\s+[-–:]\s+.*(remaster|deluxe|edition|edição|version|mono|stereo|anniversary|expanded|vol).*$", re.I)
 PARTES = re.compile(r"\s*(?:,|&|/|\+|\be\b|\band\b|\bwith\b|\bfeat\.?|\bcom\b|\bhis orchestra\b)\s*", re.I)
 PARTE = re.compile(r"[(\[]((?:pt|part|parte)s?\.?)\s*(\w+)[)\]]", re.I)  # "(Pt. I)" e "(Pt. II)" são faixas diferentes
@@ -26,7 +28,7 @@ REVEZA = 8  # um disco só concorre ao sorteio uma vez a cada tantas semanas
 CONHECIDO = 15  # com mais execuções que isso, o artista não é novidade para a semana
 NAO_OUVIDO, COMECADO, OUVIDO, DUVIDA = range(4)
 # Estes têm estação própria no rádio, citem ou não alguém que eu ouço: fonte -> nome da estação.
-CATIVOS = {"The Needle Drop": "Fantano", "Regis Tadeu": "Régis Tadeu"}
+CATIVOS = {"The Needle Drop": "Fantano", "Régis Tadeu": "Régis Tadeu"}
 POR_CATIVO = 5
 
 
@@ -149,6 +151,13 @@ def discos_da_semana(cruzadas, pesos, segunda, quantos=5):
     return {"desde": segunda.isoformat(), "itens": out}
 
 
+def sem_figurinha(t):
+    """Tira os emojis dos títulos. No meio, onde costumam separar os assuntos, fica um travessão."""
+    figura = lambda c: c in "\ufe0f\u200d" or c > "\u2000" and unicodedata.category(c) in ("So", "Sk")
+    partes = "".join("\0" if figura(c) else c for c in t).split("\0")
+    return re.sub(r"([^\w\s)”\"]) – ", r"\1 ", " – ".join(p.strip() for p in partes if p.strip()))
+
+
 def variar(xs, n):
     """Em ordem de nota, mas cada texto a mais da mesma revista vale menos que o anterior."""
     xs, usos, out = sorted(xs, key=lambda y: (-y[0], y[1]["u"])), Counter(), []
@@ -169,7 +178,7 @@ def cativos(imprensa, acervo):
             if i["f"] != fonte or not al or "/shorts/" in i["u"]:
                 continue
             serie = bool(re.search(r"#\d", a))  # "Discos Raros #08" não é um artista
-            meus.append({"f": estacao, "l": i["l"], "k": i["k"], "t": i["t"], "u": i["u"], "q": "", "d": i["d"], "c": [],
+            meus.append({"f": estacao, "l": i["l"], "k": i["k"], "t": sem_figurinha(i["t"]), "u": i["u"], "q": "", "d": i["d"], "c": [],
                          "a": a, "al": al, "n": None if serie else acervo[chave(a)], "disco": bool(i["a"])})
         out += meus[:POR_CATIVO]
     return out
@@ -189,7 +198,7 @@ def banca(imprensa, total, agora):
         dias = (agora - datetime.fromisoformat(i["d"])).days
         citados = [a for a in i["c"] if not i["a"] or chave(a) != chave(i["a"])]
         nota = sum(math.log2(1 + total.get(a, 0)) for a in citados[:12]) * 0.5 ** (dias / 21)
-        x = {k: i[k] for k in ("f", "l", "k", "t", "u", "q", "d")} | {"c": sorted(citados, key=lambda a: -total.get(a, 0))[:6]}
+        x = {k: i[k] for k in ("f", "l", "k", "u", "q", "d")} | {"t": sem_figurinha(i["t"]), "c": sorted(citados, key=lambda a: -total.get(a, 0))[:6]}
         disco = i["a"] and not NAO_E_DISCO.search(i["t"])
         if disco and acervo[chave(i["a"])] <= 2:
             if citados:
@@ -199,7 +208,7 @@ def banca(imprensa, total, agora):
         elif len(citados) >= 2:
             leituras.append((nota, x))
     ordena = lambda xs, n: [x for _, x in sorted(xs, key=lambda y: (-y[0], y[1]["u"]))[:n]]
-    return {"lido": imprensa.get("lido"), "fontes": sorted({i["f"] for i in imprensa.get("itens", [])}),
+    return {"lido": imprensa.get("lido"), "fontes": sorted({f[0] for f in FEEDS}),
             "cativos": fixos, "discos": variar(discos, 24), "leituras": ordena(leituras, 12), "sobre": ordena(sobre, 12)}
 
 

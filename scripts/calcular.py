@@ -12,10 +12,10 @@ from datetime import date, datetime, timedelta, timezone
 from statistics import mean, median
 from zoneinfo import ZoneInfo
 
-from arrumar import EDICAO_DA_FAIXA, historico, nu
+from arrumar import historico
 from comum import DIARIO, DISCOS, GENEROS, IMPRENSA, LISTAS, SAIDA, gravar_texto
 from curadoria import montar
-from discos import Fichas, diario, disco_da_semana, estante, limpo
+from discos import Fichas, diario, disco_da_semana, estante
 
 FUSO = ZoneInfo("America/Sao_Paulo")
 MIN_POR_FAIXA = 3.5
@@ -23,14 +23,14 @@ PAUSA = 30 * 60
 RUIDO = re.compile(r"\b(brown|white|pink|green) noise\b|ru[ií]do (marrom|branco|rosa)", re.I)
 # Uma noite de sons para dormir traz dezenas de "artistas" que ninguém cadastra: o trecho todo é ruído.
 CHUVA = re.compile(r"noise|ru[ií]do|rumore|rain|storm|thunder|sleep|chuva|slumber|шум|tiếng ồn", re.I)
-REMASTER = re.compile(r"remaster", re.I)
+MUITOS = 45  # linhas de artistas e de faixas em cada ranking; os discos em pé na estante são 15 por tábua
 TURNOS = [("Madrugada", "0h às 6h", 0), ("Manhã", "6h às 12h", 6),
           ("Tarde", "12h às 18h", 12), ("Noite", "18h às 24h", 18)]
 
 
 class S:
-    """Um scrobble, já com data local e gênero."""
-    __slots__ = ("uts", "a", "al", "t", "dt", "dia", "mes", "ano", "h", "wd", "g", "m", "ruido")
+    """Um scrobble, já com data local e gênero. `ed` é a edição do disco `al` que tocou."""
+    __slots__ = ("uts", "a", "al", "t", "ed", "dt", "dia", "mes", "ano", "h", "wd", "g", "m", "ruido")
 
 
 def r1(x, d=1):
@@ -41,9 +41,9 @@ def preparar(linhas, mapa):
     fam = {k: v["familia"] for k, v in mapa["generos"].items()}
     art = {k.casefold(): v for k, v in mapa["artistas"].items()}
     out = []
-    for uts, a, al, t in linhas:
+    for uts, a, al, t, *edicao in linhas:
         s = S()
-        s.uts, s.a, s.al, s.t = uts, a, al, t
+        s.uts, s.a, s.al, s.t, s.ed = uts, a, al, t, *(edicao or [al])
         s.dt = datetime.fromtimestamp(uts, FUSO)
         s.dia = s.dt.date()
         s.mes, s.ano, s.h, s.wd = s.dia.isoformat()[:7], str(s.dia.year), s.dt.hour, s.dia.weekday()
@@ -160,9 +160,9 @@ def periodo(ss, estreia, mapa, fichas, ano=None):
     dias = Counter(s.dia.isoformat() for s in ss)
     arts = {s.a for s in ss}
     fino = Counter(s.g for s in ss if s.g)
-    return {"n": len(ss), "artists": [list(x) for x in top((s.a for s in ss), 15)],
+    return {"n": len(ss), "artists": [list(x) for x in top((s.a for s in ss), MUITOS)],
             "albums": estante(ss, fichas, 15),
-            "tracks": [[*k, n] for k, n in top(((s.a, s.t) for s in ss), 15)],
+            "tracks": [[*k, n] for k, n in top(((s.a, s.t) for s in ss), MUITOS)],
             "ua": len(arts), "ut": len({(s.a, s.t) for s in ss}), "days": len(dias),
             "fine": [[mapa["generos"][g]["nome"], n] for g, n in top(fino.elements(), 3)],
             "newA": sum(1 for a in arts if ano is None or estreia[a].ano == ano),
@@ -177,17 +177,16 @@ def destaque(parte, total_art, n_total, minimo):
 
 
 def albuns_inteiros(ss):
-    """Dias em que se ouviu pelo menos 80% das faixas conhecidas de um álbum (5 ou mais)."""
+    """Dias em que se ouviu pelo menos 80% das faixas conhecidas de um álbum (5 ou mais). A conta é por
+    edição, para as faixas extras de uma edição de luxo não fazerem falta a quem ouviu a comum."""
     conhecidas, por_dia = defaultdict(set), defaultdict(set)
     for s in ss:
         if s.al:
-            faixa = nu(EDICAO_DA_FAIXA.sub("", s.t))  # "N.I.B. - 2009 Remaster" e "N.I.B. (2009 - Remaster)" são uma só
-            conhecidas[s.a, s.al].add(faixa)
-            por_dia[s.a, s.al, s.dia].add(faixa)
-    c = Counter((a, al) for (a, al, _), ts in por_dia.items()
-                if len(conhecidas[a, al]) >= 5 and len(ts) >= 0.8 * len(conhecidas[a, al]))
-    return {"total": sum(c.values()), "distinct": len(c),
-            "top": [[*k, n, len(conhecidas[k])] for k, n in top(c.elements(), 12)]}
+            conhecidas[s.a, s.ed].add(s.t)
+            por_dia[s.a, s.al, s.ed, s.dia].add(s.t)
+    c = Counter((a, al) for (a, al, ed, _), ts in por_dia.items()
+                if len(conhecidas[a, ed]) >= 5 and len(ts) >= 0.8 * len(conhecidas[a, ed]))
+    return {"total": sum(c.values()), "distinct": len(c), "top": [[*k, n] for k, n in top(c.elements(), 12)]}
 
 
 def semanas(ss, fichas):
@@ -231,7 +230,6 @@ def calcular(linhas, mapa, agora=None, listas=(), imprensa=None, discos=(), dobr
                  "albums": len({(s.a, s.al) for s in todos if s.al}), "tracks": len({(s.a, s.t) for s in todos}),
                  "hours": round(len(todos) * MIN_POR_FAIXA / 60), "tagged": len({s.a for s in todos if s.g}),
                  "coverage": r1(100 * sum(total[a] for a in marcados) / n),
-                 "remaster": sum(1 for s in todos if REMASTER.search(s.t)),
                  "noise": len(todos) - n, "dobras": dobras}
 
     grupos = defaultdict(list)
@@ -293,6 +291,10 @@ def calcular(linhas, mapa, agora=None, listas=(), imprensa=None, discos=(), dobr
 
     # Relógio
     geral = Counter(s.m for s in ss)
+    por_hora = defaultdict(list)
+    for s in ss:
+        por_hora[s.wd * 24 + s.h].append(s.a)
+    D["quem"] = [[list(x) for x in top(por_hora[k], 3)] for k in range(7 * 24)]  # da segunda à 0h ao domingo às 23h
     D["dayparts"] = []
     for nome, faixa, h0 in TURNOS:
         p = [s for s in ss if h0 <= s.h < h0 + 6]
@@ -367,8 +369,6 @@ def calcular(linhas, mapa, agora=None, listas=(), imprensa=None, discos=(), dobr
     D["oneSong"] = sorted(uma, key=lambda x: (-x[2], x[3], x[0]))[:10]
     D["deep"] = sorted(fundo, key=lambda x: (-x[1], -x[2], x[0]))[:10]
     D["fullAlb"] = albuns_inteiros(ss)
-    for x in D["fullAlb"]["top"]:
-        x[1] = limpo(x[1])
 
     # Diversidade
     D["math"] = concentracao(total)
@@ -391,7 +391,7 @@ def calcular(linhas, mapa, agora=None, listas=(), imprensa=None, discos=(), dobr
                             "first": x[0].dia.isoformat(), "peak": top((s.mes for s in x), 1)[0][0]})
     hoje = agora.astimezone(FUSO).date()
     D["semanas"] = semanas(ss, fichas)
-    D["diario"] = diario(ss, fichas)  # vai para um arquivo à parte, que só a aba Relatórios abre
+    D["diario"] = diario(ss, fichas)  # vai para um arquivo à parte, com o que tocou em cada dia
     D["estante"] = estante(ss, fichas)
     brasileiros = {a for a in total if campo(a, "pais") == "Brasil"}
     montar(D, ss, listas, imprensa or {}, brasileiros, total, agora, hoje)
@@ -400,9 +400,9 @@ def calcular(linhas, mapa, agora=None, listas=(), imprensa=None, discos=(), dobr
     u = [s for s in ss if s.dia >= ini]
     D["ult30"] = {"desde": ini.isoformat(), "n": len(u),
                   "antes": sum(1 for s in ss if ini - timedelta(days=30) <= s.dia < ini),
-                  "artists": [list(x) for x in top((s.a for s in u), 15)],
+                  "artists": [list(x) for x in top((s.a for s in u), MUITOS)],
                   "albums": estante(u, fichas, 15),
-                  "tracks": [[*k, k2] for k, k2 in top(((s.a, s.t) for s in u), 15)],
+                  "tracks": [[*k, k2] for k, k2 in top(((s.a, s.t) for s in u), MUITOS)],
                   "ua": len({s.a for s in u}), "ut": len({(s.a, s.t) for s in u}),
                   "novos": [[a, total[a]] for a in sorted((a for a, e in estreia.items() if e.dia >= ini), key=lambda a: (-total[a], a))]}
     D["semGenero"] = [[a, k] for a, k in top(total.elements(), None) if a not in marcados and k >= 3]

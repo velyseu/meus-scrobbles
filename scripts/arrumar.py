@@ -4,16 +4,21 @@
    começo dela e outro no fim, no segundo em que a faixa seguinte começava.
 2. Um artista escrito de dois jeitos conta como um só, com a grafia mais frequente.
 3. Discos homônimos, que o Spotify não distingue, ganham o ano pela faixa que tocou.
+4. Edições do mesmo disco e da mesma gravação contam juntas: "Starless - 2009 Remaster" é "Starless".
 """
 import json
 import re
 import unicodedata
 from collections import Counter, defaultdict
+from functools import lru_cache
 
 from comum import FONTES, ler_scrobbles
-from discos import limpo
+from discos import identidade, limpo
 
-EDICAO_DA_FAIXA = re.compile(r"\s*[(\[][^)\]]*(remaster|mono|stereo|mix|edition|digital)[^)\]]*[)\]]|\s+[-–]\s+[^-–]*(remaster|mono|stereo|mix|edition|digital)[^-–]*$", re.I)
+ETIQUETA = re.compile(r"\s*(?:[(\[]([^()\[\]]+)[)\]]|\s[-–]\s+((?:(?!\s[-–]\s).)+))\s*$")  # o último "(…)", "[…]" ou "- …" do nome
+MESMA_GRAVACAO = re.compile(r"remaster|\bmono\b|stereo mix|\b(single|album|history|sessions?|full length) (version|edition)\b|\brecording\b|bonus track|"
+                            r"^(\d{4} |new |stereo |alternate |steven wilson )*(re)?mix(ed)?\b|^\d{4} master|^including |^from [\"“]|^deluxe", re.I)
+OUTRA_GRAVACAO = re.compile(r"^(?!including ).*\b(live|ao vivo|demo|early|1st|take|extended|dance|radio|original guitar)\b", re.I)
 ANO_DA_REEDICAO = re.compile(r"\((\d{4}) Remasterizado\)$")  # "Roberto Carlos (1966 Remasterizado)": o ano é o do disco
 MESMO_ARTISTA = {"Hall & Oates": "Daryl Hall & John Oates"}
 HOMONIMOS = {
@@ -82,14 +87,35 @@ def separar_homonimos(linhas, tabela=None):
     for u, a, al, t in linhas:
         al = ANO_DA_REEDICAO.sub(r"(\1)", al)
         if a in com:
-            k = a, limpo(al), nu(EDICAO_DA_FAIXA.sub("", t))
+            k = a, limpo(al), nu(sem_etiqueta(t))
             al = f"{k[1]} ({ano[k]})" if k in ano else al
         out.append((u, a, al, t))
     return out
 
 
+@lru_cache(None)
+def sem_etiqueta(faixa):
+    """O nome da faixa sem a edição. O que diz que a gravação é outra (ao vivo, demo, o remix de alguém) fica."""
+    faixa = re.sub(r"\s*[(\[]bonus track[)\]]", "", faixa, flags=re.I)
+    while (m := ETIQUETA.search(faixa)) and m.start() and MESMA_GRAVACAO.search(m[1] or m[2]) and not OUTRA_GRAVACAO.search(m[1] or m[2]):
+        faixa = faixa[:m.start()]
+    return faixa
+
+
+def uma_edicao(linhas):
+    """Cada disco e cada faixa ficam com um nome só, o que mais tocou. A edição que tocou vai no fim da linha."""
+    qual = {t: nu(sem_etiqueta(t)) for *_, t in linhas}
+    discos, faixas = defaultdict(Counter), defaultdict(Counter)
+    for _, a, al, t in linhas:
+        discos[identidade(a, al)][limpo(al)] += 1
+        faixas[a, qual[t]][sem_etiqueta(t)] += 1
+    certo = lambda jeitos: {k: min(c, key=lambda x: (-c[x], x)) for k, c in jeitos.items()}
+    discos, faixas = certo(discos), certo(faixas)
+    return [(u, a, al and discos[identidade(a, al)], faixas[a, qual[t]], al) for u, a, al, t in linhas]
+
+
 def arrumar(linhas, ate=None):
-    return separar_homonimos(uma_grafia(sem_dobras(sorted(linhas), ate)))
+    return uma_edicao(separar_homonimos(uma_grafia(sem_dobras(sorted(linhas), ate))))
 
 
 def historico():

@@ -181,7 +181,7 @@ class Calcular(unittest.TestCase):
 
     def test_totais_e_ruido(self):
         m = self.D["meta"]
-        self.assertEqual((m["n"], m["noise"], m["activeDays"], m["remaster"]), (6, 1, 5, 1))
+        self.assertEqual((m["n"], m["noise"], m["activeDays"]), (6, 1, 5))
         self.assertEqual(self.D["years"]["all"]["n"], 5)
         self.assertNotIn("Fulano", [a for a, _ in self.D["years"]["all"]["artists"]])
 
@@ -233,10 +233,32 @@ class Calcular(unittest.TestCase):
         L += [(uts("2024-01-03 10:00") + 200 * i, "A", "X", f"f{i}") for i in range(7)]
         self.assertEqual(c.calcular(L, MAPA)["fullAlb"]["total"], 2)
 
-    def test_album_inteiro_com_duas_grafias(self):
+    def test_album_inteiro_soma_as_edicoes(self):
         L = [(uts("2024-01-01 10:00") + 200 * i, "A", "X", f"Faixa {i} (2009 - Remaster)") for i in range(8)]
         L += [(uts("2024-01-02 10:00") + 200 * i, "A", "X", f"faixa {i} - 2009 Remaster") for i in range(8)]
-        self.assertEqual(c.calcular(L, MAPA)["fullAlb"]["top"], [["A", "X", 2, 8]])
+        # A edição de luxo tem o dobro de faixas; ouvir a comum continua sendo ouvir o disco inteiro.
+        L += [(uts("2024-01-03 10:00") + 200 * i, "A", "X (Deluxe Edition)", f"Faixa {i}") for i in range(16)]
+        self.assertEqual(c.calcular(arrumar.uma_edicao(L), MAPA)["fullAlb"]["top"], [["A", "X", 3]])
+
+    def test_quem_toca_em_cada_hora(self):
+        q = self.D["quem"]
+        self.assertEqual((len(q), q[23], q[24]), (168, [["Camel", 1]], [["Camel", 1]]))  # segunda às 23h e terça à 0h
+        self.assertEqual(q[6 * 24 + 9], [])  # domingo de manhã só teve ruído
+
+    def test_todo_nome_do_app_existe_no_diario(self):
+        """Tocar num disco abre a ficha dele, que é procurada no diário pelo nome exato."""
+        dia = lambda d: uts(f"{date(2024, 1, 1) + timedelta(d)} 10:00")
+        L = [(dia(0), "Yes", "90125 (Deluxe Version)", "Leave It - Remastered"), (dia(8), "Yes", "90125", "Leave It"), (dia(9), "Yes", "90125", "Changes"),
+             (dia(16), "Yes", "90125 [2004 Remaster]", "Hold On (2004 Remaster)"), (dia(23), "Jorge Ben Jor", "Força Bruta", "Mulher Brasileira"),
+             (dia(24), "Jorge Ben", "Forca Bruta", "Oba, Lá Vem Ela"), (dia(25), "Jorge Ben", "Forca Bruta", "Zé Canjica")]
+        D = c.calcular(arrumar.arrumar(L), MAPA, datetime(2024, 1, 28, tzinfo=c.FUSO))
+        d = D["diario"]
+        discos_, faixas = {(d["artistas"][a], d["discos"][al][0]) for _, a, al in d["faixas"]}, {(d["artistas"][a], t) for t, a, _ in d["faixas"]}
+        citados = {(x[0], x[1]) for v in (D["estante"], D["ult30"]["albums"], D["fullAlb"]["top"], *(y["albums"] for y in D["years"].values())) for x in v}
+        citados |= {(r[0], r[2]) for r in D["recentes"]} | {(s[2][0][0], s[3][0]) for s in D["semanas"] if s[3]}
+        self.assertEqual(citados - discos_, set())
+        self.assertEqual({(x[0], x[1]) for y in D["years"].values() for x in y["tracks"]} - faixas, set())
+        self.assertEqual(D["years"]["all"]["tracks"][0], ["Yes", "Leave It", 2])
 
     def test_noite_de_chuva_e_ruido(self):
         t0 = uts("2024-05-11 01:00")
@@ -272,6 +294,20 @@ class Arrumar(unittest.TestCase):
         L = [(1, "Rita Lee", "Rita Lee", "Doce Vampiro"), (2, "Rita Lee", "Rita Lee", "Lança Perfume"), (3, "Rita Lee", "Rita Lee", "Inédita"), (4, "Rita Lee", "Saúde", "Saúde"),
              (5, "Duran Duran", "Duran Duran (Deluxe Edition)", "Planet Earth - 2010 Remaster"), (6, "Roberto Carlos", "Roberto Carlos (1966 Remasterizado)", "Negro Gato")]
         self.assertEqual([x[2] for x in arrumar.separar_homonimos(L)], ["Rita Lee (1979)", "Rita Lee (1980)", "Rita Lee", "Saúde", "Duran Duran (1981)", "Roberto Carlos (1966)"])
+
+    def test_a_edicao_nao_faz_outra_faixa(self):
+        for cru, limpo in (("Starless - 2009 Remaster", "Starless"), ("N.I.B. (2009 - Remaster)", "N.I.B."), ("Big in Japan - Single Version; 2019 Remaster", "Big in Japan"),
+                           ("Yours Is No Disgrace (Mono Mix) - 2023 Remaster", "Yours Is No Disgrace"), ("Undone - The Sweater Song - 2024 Remaster", "Undone - The Sweater Song"),
+                           ('The Court of the Crimson King - Including "The Return of the Fire Witch" and "The Dance of the Puppets"', "The Court of the Crimson King"),
+                           ("21st Century Schizoid Man [Bonus Track] - Radio Version", "21st Century Schizoid Man - Radio Version"), ("Remaster", "Remaster")):
+            self.assertEqual(arrumar.sem_etiqueta(cru), limpo)
+        for outra in ("Os Segundos (Ao Vivo)", "Gazzillion Ear - Thom Yorke Remix", "Lunar Sea - Demo / Remastered 2023", "La Isla Bonita - Extended Remix", "Thick as a Brick (Pt. I)"):
+            self.assertEqual(arrumar.sem_etiqueta(outra), outra)
+
+    def test_discos_e_faixas_ficam_com_o_nome_mais_ouvido(self):
+        L = [(1, "Yes", "90125", "Leave It"), (2, "Yes", "90125", "leave it - 2004 Remaster"), (3, "Yes", "90125 (Deluxe Version)", "Leave It"), (4, "Yes", "", "Solta"), (5, "Outro", "90125", "leave it")]
+        self.assertEqual(arrumar.uma_edicao(L), [(1, "Yes", "90125", "Leave It", "90125"), (2, "Yes", "90125", "Leave It", "90125"), (3, "Yes", "90125", "Leave It", "90125 (Deluxe Version)"),
+                                                 (4, "Yes", "", "Solta", ""), (5, "Outro", "90125", "leave it", "90125")])
 
     def test_faixa_nao_pode_estar_em_dois_anos(self):
         for disco, anos in arrumar.HOMONIMOS.items():
@@ -343,14 +379,19 @@ class Curadoria(unittest.TestCase):
         self.assertEqual([(x["a"], x["c"]) for x in b["discos"]], [("Novo", ["Camel"])])
         self.assertEqual([x["u"] for x in b["sobre"]], ["https://c"])
 
+    def test_titulos_sem_emoji(self):
+        self.assertEqual(cu.sem_figurinha("ACONTECEU em 4 de DEZEMBRO ⭐️ FRANK ZAPPA 🎸"), "ACONTECEU em 4 de DEZEMBRO – FRANK ZAPPA")
+        self.assertEqual(cu.sem_figurinha("🎸🎸 Novidade! ❤️ Vem ver"), "Novidade! Vem ver")
+        self.assertEqual(cu.sem_figurinha("Sigur Rós – ( ) & “Ágætis” nº 1, 12° disco… ♭"), "Sigur Rós – ( ) & “Ágætis” nº 1, 12° disco…")
+
     def test_cativos_entram_sem_citar_ninguem(self):
         base = {"l": "pt", "k": "video", "q": "", "c": [], "tit": [], "a": None, "al": None}
         v = lambda f, t, u, dia, **k: {**base, "f": f, "t": t, "u": u, "d": f"2026-12-{dia}T10:00+00:00", **k}
         it = [v("The Needle Drop", "Isobel - scarlet ALBUM REVIEW", "u1", 11, a="Isobel", al="scarlet"),
               v("The Needle Drop", "Top 50 Songs of 2026", "u2", 22),
-              v("Regis Tadeu", "Slipknot - O Que Um Velho Crítico Acha", "u3", 17, tit=["Slipknot"], c=["Slipknot"]),
-              v("Regis Tadeu", "Discos Raros #08 - Destruídos", "u4", 20),
-              v("Regis Tadeu", "Fiuk - O Fracasso 01", "https://www.youtube.com/shorts/x", 18)]
+              v("Régis Tadeu", "Slipknot - O Que Um Velho Crítico Acha", "u3", 17, tit=["Slipknot"], c=["Slipknot"]),
+              v("Régis Tadeu", "Discos Raros #08 - Destruídos", "u4", 20),
+              v("Régis Tadeu", "Fiuk - O Fracasso 01", "https://www.youtube.com/shorts/x", 18)]
         b = cu.banca({"lido": "x", "itens": it}, {"Slipknot": 40}, datetime.fromisoformat("2026-12-22T10:00+00:00"))
         self.assertEqual([(x["f"], x["a"], x["al"], x["n"]) for x in b["cativos"]],
                          [("Fantano", "Isobel", "scarlet", 0), ("Régis Tadeu", "Discos Raros #08", "Destruídos", None),
@@ -506,11 +547,11 @@ class Trava(unittest.TestCase):
         for c_ in ("python3 scripts/manutencao.py", "python3 scripts/manutencao.py enviar", "cd /home/user/meus-scrobbles && python3 scripts/manutencao.py enviar 2>&1"):
             self.assertTrue(b(c_), c_)
         for c_ in ("git push origin main", "python3 scripts/manutencao.py; git push", "python3 scripts/manutencao.py enviar && rm -rf site", "python3 scripts/manutencao.py preencher x",
-                   "cd /home/user/meus-scrobbles && sed -i s/a/b/ site/app.js", "python3 scripts/manutencao.py $(git push)", "python3 scripts/manutencao.py\ngit push", "curl https://x", ""):
+                   "cd /home/user/meus-scrobbles && sed -i s/a/b/ site/telas.js", "python3 scripts/manutencao.py $(git push)", "python3 scripts/manutencao.py\ngit push", "curl https://x", ""):
             self.assertFalse(b(c_), c_)
         self.assertFalse(trava.pode("Bash", {"command": "python3 scripts/manutencao.py", "_host": "pc"}))
         self.assertTrue(trava.pode("Write", {"file_path": "/tmp/respostas.json"}))
-        for f in ("site/app.js", "dados/generos.json", ".claude/trava.py", ".claude/settings.json"):
+        for f in ("site/telas.js", "dados/generos.json", ".claude/trava.py", ".claude/settings.json"):
             self.assertFalse(trava.pode("Write", {"file_path": str(RAIZ / f)}) or trava.pode("Edit", {"file_path": str(RAIZ / f)}), f)
         self.assertFalse(trava.pode("Write", {"file_path": "/tmp/../etc/respostas.json"}))
         self.assertFalse(trava.pode("Read", {"file_path": str(RAIZ / "dados" / "spotify-token.enc")}))
@@ -555,12 +596,12 @@ class Vigia(unittest.TestCase):
     def test_rotina_que_so_completa_passa(self):
         self.envia("Rotina semanal: 1 artistas e 2 discos", {vigia.GENEROS: {**self.G, "artistas": {"A": {"g": "pr"}, "B": {"g": "pr"}}},
                    vigia.DISCOS: [self.D[0], ["A", "Dois", 1971, "#4 #5 #6"], ["B", "Três", 1999, ""]], vigia.SEM: {}})
-        self.envia("Mudança pedida por mim", {vigia.GENEROS: {**self.G, "artistas": {}}, "site/app.js": "x"})
+        self.envia("Mudança pedida por mim", {vigia.GENEROS: {**self.G, "artistas": {}}, "site/telas.js": "x"})
         self.assertEqual(self.erros(), [])
 
     def test_rotina_que_troca_e_acusada_ate_ser_desfeita(self):
-        self.envia("Rotina semanal: 1 artistas", {vigia.GENEROS: {**self.G, "artistas": {"A": {"g": "xx"}}}, vigia.DISCOS: [["A", "Um", 1999, "#1 #2 #3"]], "site/app.js": "x"})
-        self.assertEqual(self.erros(), ["mexeu em site/app.js", "trocou os dados de A", "trocou os dados de A - Um", "trocou os dados de A - Dois"])
+        self.envia("Rotina semanal: 1 artistas", {vigia.GENEROS: {**self.G, "artistas": {"A": {"g": "xx"}}}, vigia.DISCOS: [["A", "Um", 1999, "#1 #2 #3"]], "site/telas.js": "x"})
+        self.assertEqual(self.erros(), ["mexeu em site/telas.js", "trocou os dados de A", "trocou os dados de A - Um", "trocou os dados de A - Dois"])
         vigia.git("revert", "--no-edit", "HEAD", onde=self.d)
         self.assertEqual(self.erros(), [])
 

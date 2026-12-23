@@ -36,7 +36,7 @@ FEEDS = [
     ("The Needle Drop", "en", "video", YT + "UCt7fwAhXDy3oNFTAzF2o8Pw", None, r"#shorts|worst|livestream", False),
     ("Alta Fidelidade", "pt", "video", YT + "UCjbwfB_8hlg_GebxV46O_0A", None, r"^notícias|\| notícias", False),
     ("KazaGastão", "pt", "video", YT + "UCA4u8p5rYvuL2-72cAUhXKA", None, r"#shorts", False),
-    ("Regis Tadeu", "pt", "video", YT + "UCR_LXN3N28gCJ-zL65SN1iQ", None, r"#shorts", False),
+    ("Régis Tadeu", "pt", "video", YT + "UCR_LXN3N28gCJ-zL65SN1iQ", None, r"#shorts", False),
     ("Discoteca Básica", "pt", "video", YT + "UCQsxlZG_0b0KeGhCJS0dKMA", None, r"#shorts", False),
 ]
 

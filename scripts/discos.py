@@ -5,6 +5,7 @@ que lembram a capa: [artista, disco, ano, "base faixa filete"]. Sem cores anotad
 """
 import re
 from collections import Counter, defaultdict
+from functools import lru_cache
 
 from curadoria import chave, formas, letras
 
@@ -19,6 +20,7 @@ def limpo(disco):
     return (d[1:-1] if len(d) > 2 and d[0] in '"“' and d[-1] in '"”' else d) or disco
 
 
+@lru_cache(None)
 def identidade(artista, disco):
     """Junta as edições do mesmo disco. O que mais houver entre parênteses separa: (1974), (Vol. 1), (Teal Album)."""
     return chave(artista), letras(limpo(disco)) or letras(disco)
