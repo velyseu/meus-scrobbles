@@ -24,7 +24,20 @@
   <a href="#generos">Gêneros</a>
   <a href="#descobrir">Descobrir</a>
   <a href="#relatorios">Relatórios</a>
+  <i class="ponteiro" hidden></i>
 </div></nav>
-<script src="app.js"></script>
+<dialog id="encarte" class="encarte" aria-labelledby="et"></dialog>
+<dialog id="busca" class="busca" aria-label="Procurar no histórico"><div class="papel">
+  <div class="linhaBusca"><input id="oque" type="search" placeholder="Disco, artista ou faixa" aria-label="Procurar disco, artista ou faixa" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button type="button" class="bt" data-fecha>Fechar</button></div>
+  <div id="achados"></div>
+</div></dialog>
+<dialog id="bilhete" class="bilhete" aria-labelledby="bt"><form method="dialog">
+  <h2 id="bt">Riscar um recado</h2><p class="fraca" id="onde"></p>
+  <input id="recado" maxlength="44" autocomplete="off" aria-label="Recado">
+  <div class="par"><button type="submit" class="bt cheio" value="ok">Riscar</button><button type="submit" class="bt" value="">Cancelar</button></div>
+</form></dialog>
+<script src="comum.js"></script>
+<script src="disco.js"></script>
+<script src="telas.js"></script>
 </body>
 </html>
