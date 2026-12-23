@@ -104,7 +104,7 @@ function inicio() {
     + secao("Últimos 30 dias", `${faixas(u.n)}, ${dif ? `${num(Math.abs(dif))} a ${dif > 0 ? "mais" : "menos"} que` : "o mesmo que"} nos 30 dias anteriores`, lista(u.artists.slice(0, 5).map(a => [a[0], "", num(a[1]), 100 * a[1] / u.artists[0][1]]), 5, true))
     + secao("Tocou por último", "", lista(D.recentes.map(r => [r[1], r[0], (r[3].slice(0, 10) === D.recentes[0][3].slice(0, 10) ? "" : data(r[3]).slice(0, -5) + ", ") + r[3].slice(11)]), 5))
     + (u.novos.length ? secao("Estreantes do mês", `${plural(u.novos.length, "artista que você nunca tinha ouvido", "artistas que você nunca tinha ouvido")}`, lista(u.novos.map(a => [a[0], "", plural(a[1], "vez", "vezes")]), 5)) : "")
-    + nota("O vinil gira na velocidade de um LP, 33⅓ rotações por minuto. Toque no disco para parar ou voltar a girar.", "O braço do toca-discos anda da borda ao selo de janeiro a dezembro. Quando o disco é de 1990 em diante, entra um CD e o braço descansa. As cores do selo lembram a capa; os brancos ainda estão sem cor.", `${faixas(D.meta.n)} desde ${diaMes(D.meta.first)} de ${D.meta.first.slice(0, 4)}. Atualizado em ${quando}.`);
+    + nota("Toque no disco para parar ou voltar a girar.", "O braço do toca-discos anda da borda ao selo de janeiro a dezembro. Quando o disco é de 1990 em diante, entra um CD e o braço descansa. As cores do selo lembram a capa; os brancos ainda estão sem cor.", `${faixas(D.meta.n)} desde ${diaMes(D.meta.first)} de ${D.meta.first.slice(0, 4)}. Atualizado em ${quando}.`);
   const f = $(".fita"), braco = $(".braco"), [volta, vai] = $$("[data-passo]");
   let i = U, disco = null;
   const diz = () => {

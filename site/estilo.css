@@ -69,7 +69,7 @@ nav [aria-current]::before { width: 4px; height: 16px; margin-left: -2px; backgr
 .roda { left: 6.7797%; top: 9.0909%; width: 61.0169%; aspect-ratio: 1 }
 .cima { inset: 0 }
 .toca { left: 3.9548%; top: 5.303%; width: 66.6667%; aspect-ratio: 1; border-radius: 50%; pointer-events: auto; -webkit-tap-highlight-color: transparent }
-.gira { will-change: transform; animation: gira 1.8s linear infinite } /* 33⅓ rotações por minuto */
+.gira { will-change: transform; animation: gira 3.3333s linear infinite } /* 18 rotações por minuto */
 .parado .gira { animation-play-state: paused }
 @keyframes gira { to { transform: rotate(360deg) } }
 .braco { transition: transform .45s cubic-bezier(.3, .7, .3, 1) }
