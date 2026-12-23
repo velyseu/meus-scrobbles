@@ -18,9 +18,9 @@ const tipo = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
     p.on('pageerror', e => er.push(e.message)); await p.goto(`http://localhost:${s.address().port}/#${t}`); await p.waitForSelector('h1', { state: 'attached' }); await p.waitForTimeout(300);
     const r = await p.evaluate(async src => {
       const espera = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))), T = $('#tela');
-      // tudo que tem lugar próprio na tela, menos o que gira, rola ou é lista que troca de itens
+      // tudo que tem lugar próprio na tela, menos o que gira de propósito, rola ou é lista que troca de itens
       // nos rankings a lista muda de tamanho mesmo; o que não pode mexer são os botões
-      const mede = () => [...T.querySelectorAll(location.hash === '#rankings' ? '.seletor,.seletor *' : '*')].filter(e => !e.closest('svg *,.fita *,.est *,#gs *,#gq *') && !/^(B|SPAN|SMALL|I)$/.test(e.tagName)).map(e => { const r = e.getBoundingClientRect(); return [(e.id || e.className || e.tagName), Math.round(r.top), Math.round(r.height), Math.round(r.left), Math.round(r.width)].join(); });
+      const mede = () => [...T.querySelectorAll(location.hash === '#rankings' ? '.seletor,.seletor *' : '*')].filter(e => !e.closest('svg *,.roda,.fatias,.fita *,.est *,#gs *,#gq *') && !/^(B|SPAN|SMALL|I)$/.test(e.tagName)).map(e => { const r = e.getBoundingClientRect(); return [(e.id || e.className || e.tagName), Math.round(r.top), Math.round(r.height), Math.round(r.left), Math.round(r.width)].join(); });
       const a = mede(), pulos = new Set(), cortes = new Set(); let n = 0;
       await (0, eval)('(' + src + ')')(async nome => { await espera(); n++; const b = mede(); if (a.length !== b.length) pulos.add(`${nome}: ${a.length} peças viraram ${b.length}`); b.forEach((x, i) => x !== a[i] && pulos.add(`${nome}: ${a[i]} -> ${x}`)); for (const e of T.querySelectorAll('[style*=height]')) if (e.scrollHeight > e.clientHeight + 2) cortes.add(`${nome}: texto cortado em ${e.id}`); });
       return { n, pulos: [...pulos].slice(0, 5), cortes: [...cortes].slice(0, 5) };

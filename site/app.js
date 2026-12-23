@@ -69,8 +69,9 @@ function moldes() {
     + `<g id="miolo"><circle r="37" fill="#e9eae8" stroke="#a5a6a3" stroke-width=".8"/><circle r="27" fill="var(--prato)" stroke="#a5a6a3" stroke-width=".8"/><circle r="19" fill="none" stroke="#a5a6a3" stroke-width=".8"/><circle r="12.500" fill="var(--vao)"/></g>`;
 }
 const semCor = ["#f6f6f2", "#dcdcd5", "#8a8a84"];
-const vinil = c => { c = c || semCor; return `<use href="#pvc"/><g class="gira"><circle r="36" fill="${c[0]}"/><path d="M-34.980 8.500A36 36 0 0 0 34.980 8.500Z" fill="${c[1]}"/><circle r="32.500" fill="none" stroke="${c[2]}" stroke-width="1.100"/></g><circle r="2.600" fill="var(--prato)"/>`; };
-const cd = c => { c = c || semCor; return `<use href="#prata"/><g class="gira"><path d="M-94.920 20A97 97 0 0 0 94.920 20Z" fill="${c[0]}"/><path d="M-94.920 20H94.920L96.250 12H-96.250Z" fill="${c[1]}"/><path d="M-96.490 10H96.490" stroke="${c[2]}" stroke-width="1.400"/></g><use href="#miolo"/>`; };
+const selo = c => { c = c || semCor; return `<circle r="36" fill="${c[0]}"/><path d="M-34.980 8.500A36 36 0 0 0 34.980 8.500Z" fill="${c[1]}"/><circle r="32.500" fill="none" stroke="${c[2]}" stroke-width="1.100"/><circle r="2.600" fill="var(--prato)"/>`; };
+const impressao = c => { c = c || semCor; return `<path d="M-94.920 20A97 97 0 0 0 94.920 20Z" fill="${c[0]}"/><path d="M-94.920 20H94.920L96.250 12H-96.250Z" fill="${c[1]}"/><path d="M-96.490 10H96.490" stroke="${c[2]}" stroke-width="1.400"/><use href="#miolo"/>`; };
+const vinil = c => `<use href="#pvc"/>${selo(c)}`, cd = c => `<use href="#prata"/>${impressao(c)}`;
 const disquinho = (ehCd, c) => `<svg viewBox="-100 -100 200 200" aria-hidden="true">${ehCd ? `<g transform="scale(.76)">${cd(c)}</g>` : vinil(c)}</svg>`;
 
 /* ---------- Início: o toca-discos ---------- */
@@ -87,13 +88,15 @@ function inicio() {
   let antes = "";
   const marcas = S.map(s => { const m = s[0].slice(0, 7), r = m !== antes && +m.slice(5) % 3 === 1 ? (m.endsWith("01") ? m.slice(0, 4) : M3[+m.slice(5) - 1]) : ""; antes = m; return `<i style="--h:${(3 + 88 * s[1] / mx).toFixed(1)}px"${r ? ` data-m="${r}"` : ""}></i>`; }).join("");
   $("#tela").innerHTML = "<h1>Início</h1>" + (parado >= 7 ? `<p class="aviso" role="status">Nada novo há ${parado} dias. Se você ouviu música nesse tempo, confira a conexão com o Spotify.</p>` : "")
-    + `<div class="movel"><svg id="deck" viewBox="0 0 354 264" aria-hidden="true">
+    + `<div class="movel deck${guarda.ler("parado", false) ? " parado" : ""}" id="deck"><svg viewBox="0 0 354 264" aria-hidden="true">
       <circle cx="132" cy="132" r="118" fill="var(--prato)"/><circle cx="132" cy="132" r="113.500" fill="none" stroke="var(--metal)" stroke-width="2.200" stroke-dasharray="1.500 5.630"/>
       <g fill="none" stroke="var(--vao)" stroke-opacity=".55"><circle cx="132" cy="132" r="96"/><circle cx="132" cy="132" r="84"/></g><circle cx="132" cy="132" r="3" fill="var(--metal)"/>
-      <g transform="translate(132 132) scale(1.080)" id="lp"></g><g transform="translate(132 132) scale(.76)" id="cd"></g>
+      <g id="corpo"></g></svg>
+      <div class="roda"><div class="gira"><svg viewBox="-100 -100 200 200" aria-hidden="true"></svg></div></div>
+      <svg class="cima" viewBox="0 0 354 264" aria-hidden="true">
       <circle cx="316" cy="44" r="19" fill="var(--prato)"/>
       <g transform="translate(316 44)"><g class="braco"><path d="M0 -16V188" stroke="var(--metal)" stroke-width="5" stroke-linecap="round"/><rect x="-7.500" y="-27" width="15" height="17" rx="2" fill="var(--tinta)"/><rect x="-6" y="183" width="12" height="24" rx="2" fill="#d9d9d3" stroke="#6d6d68"/></g><circle r="7" fill="var(--painel)" stroke="var(--metal)" stroke-width="2"/></g>
-      </svg></div>
+      </svg><button type="button" class="toca" aria-label="Disco girando" aria-pressed="${!guarda.ler("parado", false)}"></button></div>
       <div class="placa"><p class="fraca um" id="q"></p><h2 class="um" id="a"></h2><p class="um" id="d"></p><p class="fraca um" id="c"></p></div>
       <div class="dial"><div class="fita" tabindex="0" role="slider" aria-label="Semana" aria-valuemin="0" aria-valuemax="${U}">${marcas}</div></div>
       <div class="par"><button type="button" class="bt" data-passo="-1">Anterior</button><button type="button" class="bt" data-passo="1">Seguinte</button></div>
@@ -101,7 +104,7 @@ function inicio() {
     + secao("Últimos 30 dias", `${faixas(u.n)}, ${dif ? `${num(Math.abs(dif))} a ${dif > 0 ? "mais" : "menos"} que` : "o mesmo que"} nos 30 dias anteriores`, lista(u.artists.slice(0, 5).map(a => [a[0], "", num(a[1]), 100 * a[1] / u.artists[0][1]]), 5, true))
     + secao("Tocou por último", "", lista(D.recentes.map(r => [r[1], r[0], (r[3].slice(0, 10) === D.recentes[0][3].slice(0, 10) ? "" : data(r[3]).slice(0, -5) + ", ") + r[3].slice(11)]), 5))
     + (u.novos.length ? secao("Estreantes do mês", `${plural(u.novos.length, "artista que você nunca tinha ouvido", "artistas que você nunca tinha ouvido")}`, lista(u.novos.map(a => [a[0], "", plural(a[1], "vez", "vezes")]), 5)) : "")
-    + nota("O braço do toca-discos anda da borda ao selo de janeiro a dezembro. Quando o disco é de 1990 em diante, entra um CD e o braço descansa. As cores do selo lembram a capa; os brancos ainda estão sem cor.", `${faixas(D.meta.n)} desde ${diaMes(D.meta.first)} de ${D.meta.first.slice(0, 4)}. Atualizado em ${quando}.`);
+    + nota("O vinil gira na velocidade de um LP, 33⅓ rotações por minuto. Toque no disco para parar ou voltar a girar.", "O braço do toca-discos anda da borda ao selo de janeiro a dezembro. Quando o disco é de 1990 em diante, entra um CD e o braço descansa. As cores do selo lembram a capa; os brancos ainda estão sem cor.", `${faixas(D.meta.n)} desde ${diaMes(D.meta.first)} de ${D.meta.first.slice(0, 4)}. Atualizado em ${quando}.`);
   const f = $(".fita"), braco = $(".braco"), [volta, vai] = $$("[data-passo]");
   let i = U, disco = null;
   const diz = () => {
@@ -109,12 +112,16 @@ function inicio() {
     $("#q").textContent = semanaDe(s[0]); $("#a").textContent = t ? t[0] : "Silêncio";
     $("#d").textContent = d ? d[0] + (d[1] && !d[0].includes(d[1]) ? `, ${d[1]}` : "") : "\u00a0"; $("#c").textContent = t ? `${num(t[1])} de ${faixas(s[1])}` : "Nenhuma faixa";
     const chave = d ? id(t[0], d[0]) : "";
-    if (chave !== disco) { disco = chave; $("#lp").innerHTML = d && !d[2] ? vinil(d[3]) : ""; $("#cd").innerHTML = d && d[2] ? cd(d[3]) : ""; }
+    if (chave !== disco) { disco = chave; 
+      $("#corpo").innerHTML = d ? `<use href="#${d[2] ? "prata" : "pvc"}" transform="translate(132 132) scale(${d[2] ? .76 : 1.08})"/>` : "";
+      $(".gira svg").innerHTML = d ? d[2] ? `<g transform="scale(${.76 / 1.08})">${impressao(d[3])}</g>` : selo(d[3]) : "";
+    }
     braco.style.transform = `rotate(${(d && !d[2] ? anguloDoBraco(fracao(s[0])) : 5).toFixed(2)}deg)`;
     $$(".fixas li").forEach((l, j) => { const x = s[2][j + 1]; l.innerHTML = x ? `<span class="um">${esc(x[0])}</span><span class="n">${num(x[1])}</span>` : ""; });
     volta.disabled = i === 0; vai.disabled = i === U; f.setAttribute("aria-valuenow", i); f.setAttribute("aria-valuetext", `${$("#q").textContent}: ${$("#a").textContent}`);
   };
-  const gira = () => $$("#deck .gira").forEach(g => { g.style.transform = `rotate(${(f.scrollLeft - U * 12 - 6) * 2 % 360}deg)`; });
+  const gira = () => { $(".roda").style.transform = `rotate(${(f.scrollLeft - U * 12 - 6) * 2 % 360}deg)`; }; // o dial empurra o disco com a mão
+  $(".toca").onclick = e => { const p = $("#deck").classList.toggle("parado"); guarda.por("parado", p); e.currentTarget.setAttribute("aria-pressed", !p); };
   const por = () => { f.scrollLeft = i * 12 + 6; };
   f.onscroll = () => { const k = Math.max(0, Math.min(U, Math.round((f.scrollLeft - 6) / 12))); if (k !== i) { i = k; diz(); } gira(); };
   const passo = p => { i = Math.max(0, Math.min(U, i + p)); por(); diz(); gira(); };
@@ -219,7 +226,7 @@ function generos() {
   const fams = D.macro.filter(m => m[2]).sort((a, b) => (a[0] === "other") - (b[0] === "other") || b[2] - a[2]), tot = fams.reduce((a, f) => a + f[2], 0), Q = D.quarters.filter(q => q.n);
   const mxq = Math.max(...Q.flatMap(q => fams.map(f => q.g[f[0]] / q.n))), dtot = D.decades.reduce((a, d) => a + d[1], 0), mxd = Math.max(...D.decades.map(d => d[1])), ptot = D.countries.reduce((a, c) => a + c[1], 0);
   let ac = 0; const cortes = fams.map(f => { const a = ac; ac += 360 * f[2] / tot; return [a, ac]; });
-  $("#tela").innerHTML = `<h1>Gêneros</h1><div class="movel cdp"><svg id="cdg" viewBox="-100 -100 200 200" role="img" aria-label="Fatia de cada família de gêneros"><use href="#prata"/><g id="setor"></g><g stroke="#8b8c89" stroke-width=".9">${cortes.map(([a]) => `<path d="M${ponto(38, a)}L${ponto(98, a)}"/>`).join("")}</g><use href="#miolo"/></svg>
+  $("#tela").innerHTML = `<h1>Gêneros</h1><div class="movel cdp"><div id="cdg" role="img" aria-label="Fatia de cada família de gêneros"><svg viewBox="-100 -100 200 200"><use href="#prata"/></svg><svg class="fatias" viewBox="-100 -100 200 200"><g id="setor"></g><g stroke="#8b8c89" stroke-width=".9">${cortes.map(([a]) => `<path d="M${ponto(38, a)}L${ponto(98, a)}"/>`).join("")}</g><use href="#miolo"/></svg></div>
       <div class="visor"><h2 class="um" id="gn"></h2><span class="n" id="gp"></span><p class="fraca um" id="ga"></p></div>
       <div class="par"><button type="button" class="bt" style="background:var(--chao)" data-salto="-1">Anterior</button><button type="button" class="bt" style="background:var(--chao)" data-salto="1">Seguinte</button></div></div>
       <div class="barras" id="gq"></div><div class="eixo"><span>${Q[0].q.slice(0, 4)}</span><span>parte de cada trimestre</span><span>${Q.at(-1).q.slice(0, 4)}</span></div>
@@ -230,15 +237,18 @@ function generos() {
     + nota(`Gênero, década e país foram atribuídos artista por artista e cobrem ${num(D.meta.coverage, 0)}% das faixas.`);
   const de = k => D.genres.filter(g => g.macro === fams[k][0]), sub = k => lista(de(k).map(g => [g.name, enumera(g.top.slice(0, 4).map(a => a[0])), num(g.n)]), 12);
   reservar($("#gs"), fams.map((_, k) => sub(k)));
+  let volta = 0;
   const diz = k => {
     estado.familia = k = (k + fams.length) % fams.length; const f = fams[k];
-    $("#setor").innerHTML = `<path class="setor" d="${fatia(98, ...cortes[k], 36)}"/>`; $("#gn").textContent = f[1]; $("#gp").textContent = pct(f[2], tot);
+    $("#setor").innerHTML = `<path class="setor" d="${fatia(98, ...cortes[k], 36)}"/>`; $("#gn").textContent = f[1];
+    volta += ((-(cortes[k][0] + cortes[k][1]) / 2 - volta) % 360 + 540) % 360 - 180; $(".fatias").style.transform = `rotate(${volta.toFixed(2)}deg)`; // pelo caminho mais curto
+    $("#gp").textContent = pct(f[2], tot);
     $("#ga").textContent = faixas(f[2]); $("#gs").innerHTML = sub(k);
     $("#gq").innerHTML = Q.map(q => `<i style="--h:${(100 * q.g[f[0]] / q.n / mxq).toFixed(1)}%" title="${q.q}: ${pct(q.g[f[0]], q.n, 0)}"></i>`).join("");
   };
   $$("[data-salto]").forEach(b => { b.onclick = () => diz(estado.familia + +b.dataset.salto); });
-  $("#cdg").onclick = e => { const b = $("#cdg").getBoundingClientRect(), x = e.clientX - b.left - b.width / 2, y = e.clientY - b.top - b.height / 2, g = (Math.atan2(x, -y) * 180 / Math.PI + 360) % 360; diz(cortes.findIndex(([a, z]) => g >= a && g < z)); };
-  diz(Math.min(estado.familia, fams.length - 1));
+  $("#cdg").onclick = e => { const b = $("#cdg").getBoundingClientRect(), x = e.clientX - b.left - b.width / 2, y = e.clientY - b.top - b.height / 2, g = ((Math.atan2(x, -y) * 180 / Math.PI - volta) % 360 + 360) % 360; diz(cortes.findIndex(([a, z]) => g >= a && g < z)); };
+  diz(Math.min(estado.familia, fams.length - 1)); requestAnimationFrame(() => requestAnimationFrame(() => $(".fatias")?.classList.add("anda")));
 }
 
 /* ---------- Descobrir: o rádio ---------- */

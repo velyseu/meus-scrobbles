@@ -64,7 +64,14 @@ nav [aria-current]::before { width: 4px; height: 16px; margin-left: -2px; backgr
 
 /* Aparelhos */
 .movel { background: var(--painel); border-radius: 16px }
-.gira { transform-origin: 0 0 }
+.deck { position: relative; overflow: hidden }
+.roda, .cima, .toca { position: absolute; pointer-events: none }
+.roda { left: 6.7797%; top: 9.0909%; width: 61.0169%; aspect-ratio: 1 }
+.cima { inset: 0 }
+.toca { left: 3.9548%; top: 5.303%; width: 66.6667%; aspect-ratio: 1; border-radius: 50%; pointer-events: auto; -webkit-tap-highlight-color: transparent }
+.gira { will-change: transform; animation: gira 1.8s linear infinite } /* 33⅓ rotações por minuto */
+.parado .gira { animation-play-state: paused }
+@keyframes gira { to { transform: rotate(360deg) } }
 .braco { transition: transform .45s cubic-bezier(.3, .7, .3, 1) }
 .placa { margin-top: 16px }
 .placa h2 { font-size: 1.95rem; line-height: 1.25 }
@@ -107,7 +114,10 @@ svg text { fill: var(--fraca); font-size: 13px }
 
 /* Tocador de CD */
 .cdp { padding: 18px }
-.cdp > svg { max-width: 300px; margin: auto; cursor: pointer }
+#cdg { position: relative; max-width: 300px; aspect-ratio: 1; margin: auto; cursor: pointer }
+#cdg svg { position: absolute; inset: 0 }
+.fatias { will-change: transform }
+.fatias.anda { transition: transform .7s cubic-bezier(.3, .7, .3, 1) }
 .visor { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 14px; align-items: baseline; margin-top: 16px; border-top: 1px solid var(--linha); padding-top: 12px }
 .visor h2 { font-size: 1.3rem; line-height: 1.35 }
 .visor .n { font-size: 1.3rem; font-weight: 600; width: 3.4em; text-align: right }
@@ -136,4 +146,4 @@ svg text { fill: var(--fraca); font-size: 13px }
 .solta li { border-bottom: 1px solid var(--linha); padding: 12px 0 }
 .solta a { text-underline-offset: 3px; text-decoration-color: var(--metal) }
 .solta small { display: block; color: var(--fraca); font-size: .92rem; margin-top: 2px }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important } }
