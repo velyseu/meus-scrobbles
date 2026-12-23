@@ -19,6 +19,11 @@ Nenhuma é escolhida por IA. São duas fontes, cruzadas com o histórico por con
 
 Para incluir outra revista ou canal, basta acrescentar uma linha em `FEEDS`.
 
+## O que roda sozinho
+
+- **De duas em duas horas**, no GitHub: importa as faixas novas, refaz as contas e publica o app. Uma vez por dia, lê também a imprensa. Não usa IA.
+- **Uma vez por semana**, uma tarefa agendada do Claude faz a manutenção: completa gênero, década e país de artistas novos, ano e cores de discos novos, e avisa se algo parou. Não recomenda nada. `scripts/manutencao.py` monta a lista do que falta, confere as respostas e não deixa trocar o que já está preenchido. O que ele não sabe fica em `dados/sem-resposta.json` por seis meses.
+
 ## O visual
 
 Cada tela é um aparelho de som, no estilo dos rádios e toca-discos da Braun dos anos 60: toca-discos (Início), prateleira de lombadas (Rankings), sulco de vinil (História), tocador de CD (Gêneros), rádio (Descobrir) e CDs empilhados, vistos de cima (Relatórios). A fonte, livre, é a Schibsted Grotesk.

@@ -16,6 +16,7 @@ import discos
 import comum
 import curadoria as cu
 import imprensa as im
+import manutencao as mn
 import spotify as sp
 
 MAPA = {"familias": {"prog": "Progressivo", "mpb": "MPB", "other": "Outros"},
@@ -296,6 +297,52 @@ class Imprensa(unittest.TestCase):
     def test_so_o_corpo_do_texto(self):
         p = '<p>%s</p><div class="entry-content"><p>%s</p></div><div class="related"><p>%s</p></div>' % tuple(k * 100 for k in "abc")
         self.assertEqual(im.paragrafos(p), "b" * 100)
+
+
+class Manutencao(unittest.TestCase):
+    HOJE = date(2026, 12, 28)
+
+    def mapa(self):
+        return {"familias": MAPA["familias"], "generos": MAPA["generos"], "artistas": dict(MAPA["artistas"])}
+
+    def test_pede_so_o_que_falta_e_espera_seis_meses(self):
+        mapa, g = self.mapa(), next(iter(MAPA["generos"]))
+        mapa["artistas"]["Com Gênero"] = {"g": g}
+        L = [(uts(f"2026-12-01 {h}:00"), a, "Disco", f"F{h}") for h in range(10, 15) for a in ("Com Gênero", "Sem Gênero")]
+        L += [(uts("2025-01-01 10:00"), "Uma Vez Só", "", "X")]
+        ss, F = c.preparar(sorted(L), mapa), discos.Fichas([["Com Gênero", "Disco", 1999, "#1 #2 #3"]])
+        artistas, ds = mn.faltam(ss, mapa, F, {}, self.HOJE)
+        self.assertEqual([(a, k) for a, k, _ in artistas], [("Sem Gênero", 5)])
+        self.assertEqual(ds, [("Sem Gênero", "Disco", 5, "ano e cores")])
+        sem = {"artistas": {"Sem Gênero": "2026-12-21"}, "discos": {mn.chave_do_disco("Sem Gênero", "Disco"): "2026-12-21"}}
+        self.assertEqual(mn.faltam(ss, mapa, F, sem, self.HOJE), ([], []))
+        self.assertEqual(len(mn.faltam(ss, mapa, F, sem, date(2027, 6, 30))[1]), 1)
+
+    def test_recusa_resposta_malfeita(self):
+        g, bom = next(iter(MAPA["generos"])), "#112233 #445566 #778899"
+        ruim = {"artistas": {"A": ["xx", "1970", "Brasil"], "B": [g, "1975", "Brasil"], "C": [g, "1970", "Marte"], "D": [g]},
+                "discos": [["A", "B", "1970", bom], ["A", "B", 2999, bom], ["A", "B", 1970, "azul"], ["A", "B"]]}
+        self.assertEqual(len(mn.conferir(ruim, MAPA, self.HOJE)), 8)
+        self.assertEqual(mn.conferir({"artistas": {"A": [g, "1970", "Brasil"], "B": None}, "discos": [["A", "B", 1970, bom], ["A", "C", 1970, ""]]}, MAPA, self.HOJE), [])
+
+    def test_preenche_sem_trocar_o_que_existe(self):
+        mapa, sem, g = self.mapa(), {}, next(iter(MAPA["generos"]))
+        mapa["artistas"]["Velho"] = {"g": g, "decada": "1960", "pais": "Brasil"}
+        ds = [["Velho", "Pronto", 1960, "#111111 #222222 #333333"], ["Velho", "Branco", 1961, ""]]
+        r = {"artistas": {"Velho": [g, "1990", "Reino Unido"], "Novo": [g, "2010", "Brasil"], "Mistério": None},
+             "discos": [["Velho", "Pronto", 1999, "#999999 #999999 #999999"], ["Velho", "Branco (Deluxe Edition)", 1961, "#aaaaaa #bbbbbb #cccccc"], ["Novo", "Sem Cor", 2012, ""]],
+             "discos_desconhecidos": [["Novo", "Nem o Ano"]]}
+        self.assertEqual(mn.preencher(r, mapa, ds, sem, self.HOJE), (1, 2))
+        self.assertEqual(mapa["artistas"]["Velho"]["decada"], "1960")
+        self.assertEqual(ds, [["Velho", "Pronto", 1960, "#111111 #222222 #333333"], ["Velho", "Branco", 1961, "#aaaaaa #bbbbbb #cccccc"], ["Novo", "Sem Cor", 2012, ""]])
+        self.assertEqual((list(sem["artistas"]), len(sem["discos"])), (["Mistério"], 2))
+
+    def test_avisa_quando_algo_para(self):
+        ok = {"lido": "2026-12-27T21:00+00:00", "falhas": []}
+        self.assertEqual(mn.saude(date(2026, 12, 27), "27/12/2026", ok, self.HOJE), [])
+        self.assertIn("não roda desde 20/12/2026", mn.saude(date(2026, 12, 20), "20/12/2026", ok, self.HOJE)[0])
+        self.assertIn("nenhuma faixa chega", mn.saude(date(2026, 12, 20), "28/12/2026", ok, self.HOJE)[0])
+        self.assertEqual(len(mn.saude(date(2026, 12, 27), "28/12/2026", {"lido": "2026-12-20T00:00+00:00", "falhas": ["Revista"]}, self.HOJE)), 2)
 
 
 class DadosReais(unittest.TestCase):
