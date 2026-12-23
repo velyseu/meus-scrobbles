@@ -14,7 +14,7 @@ Guarda o que eu ouço no Spotify e calcula as estatísticas do app.
 
 Nenhuma é escolhida por IA. São duas fontes, cruzadas com o histórico por contagem:
 
-- **Imprensa.** `scripts/imprensa.py` lê uma vez por dia os feeds de 14 revistas, blogs e canais (a lista está no começo do arquivo) e anota quais artistas do histórico cada texto cita. Guarda só título, autor, data, link e nomes citados em `dados/imprensa.json`. O app mostra as resenhas de artistas desconhecidos que citam artistas conhecidos e leva ao texto original.
+- **Imprensa.** `scripts/imprensa.py` lê uma vez por dia os feeds de 14 revistas, blogs e canais (a lista está no começo do arquivo) e anota quais artistas do histórico cada texto cita. Guarda só título, autor, data, link e nomes citados em `dados/imprensa.json`. O app mostra as resenhas de artistas desconhecidos que citam artistas conhecidos e leva ao texto original. Fantano e Régis Tadeu têm estação própria no rádio, citem ou não alguém do histórico (`CATIVOS`, em `scripts/curadoria.py`).
 - **Críticos.** `dados/listas.json` tem sete listas publicadas, com fonte, ano e link. `scripts/curadoria.py` marca o que já foi ouvido e, toda segunda-feira, sorteia cinco discos que faltam.
 
 Para incluir outra revista ou canal, basta acrescentar uma linha em `FEEDS`.

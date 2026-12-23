@@ -258,29 +258,32 @@ const posto = ([l, p]) => { const L = D.listas.find(x => x.id === l); return `${
 const solto = (xs, k) => `<ul class="solta">${xs.map((x, i) => `<li${i >= corta(xs.length, k) ? " hidden" : ""}><a target="_blank" rel="noopener" href="${esc(x.u)}">${esc(x.t.replace(/\s*\|\s*Alta Fidelidade$/, ""))}</a><small>${esc(x.f)}, ${data(x.d).slice(0, -5)}</small></li>`).join("")}</ul>${verMais(xs.length, k)}`;
 function estacoes(discos) {
   const F = [...new Set(discos.map(x => x.f))], c = $(".est"), bs = $$("button", c), pos = {}, cen = b => b.offsetLeft + b.offsetWidth / 2 - c.clientWidth / 2;
-  const cita = x => `A resenha cita ${enumera(x.c.slice(0, 4).map(a => `<b>${esc(a)}</b>`))}, que você ouve.`;
+  const conta = x => x.n === null ? "Série do canal" : x.n ? `Você já ouviu ${plural(x.n, "vez", "vezes")}` : "Ainda não está no seu histórico";
+  // Quem tem estação própria não precisa citar ninguém. Se o vídeo não é sobre um disco, a frase do título fica no texto, inteira.
+  const cita = x => "n" in x ? x.disco ? conta(x) + "." : `“${esc(x.al)}”` : `A resenha cita ${enumera(x.c.slice(0, 4).map(a => `<b>${esc(a)}</b>`))}, que você ouve.`;
   let at = -1;
   const [ler, ouvir] = $$(".radio .par a"), outra = $("#outra");
   reservar($("#rt"), discos.map(cita));
   const pinta = () => {
     const xs = discos.filter(x => x.f === F[at]), k = (pos[at] || 0) % xs.length, x = xs[k];
-    $("#rq").textContent = `${data(x.d).slice(0, -5)}${x.q ? `, por ${x.q}` : ""}`; $("#ra").textContent = x.a; $("#rd").textContent = x.al; $("#rt").innerHTML = cita(x);
-    ler.href = x.u; ler.textContent = x.k === "video" ? "Ver" : "Ler"; ouvir.href = spotify(x.a, x.al); $("#rg").innerHTML = botGuarda(x.a, x.al, "bt");
+    $("#rq").textContent = `${data(x.d).slice(0, -5)}${x.q ? `, por ${x.q}` : ""}`; $("#ra").textContent = x.a; $("#rd").textContent = x.disco === false ? conta(x) : x.al; $("#rt").innerHTML = cita(x);
+    ler.href = x.u; ler.textContent = x.k === "video" ? "Ver" : "Ler"; const al = x.disco === false ? "" : x.al; ouvir.href = spotify(x.a, al); $("#rg").innerHTML = botGuarda(x.a, al, "bt"); ouvir.style.visibility = $("#rg").style.visibility = x.n === null ? "hidden" : "";
     outra.textContent = xs.length > 1 ? `Próxima (${k + 1} de ${xs.length})` : "Só esta"; outra.disabled = xs.length < 2;
   };
   const diz = k => { if (k === at) return; at = k; bs.forEach((b, j) => b.setAttribute("aria-pressed", j === k)); pinta(); };
   outra.onclick = () => { pos[at] = (pos[at] || 0) + 1; pinta(); };
   c.onscroll = () => { let m = 0; bs.forEach((b, j) => { if (Math.abs(cen(b) - c.scrollLeft) < Math.abs(cen(bs[m]) - c.scrollLeft)) m = j; }); diz(m); };
   bs.forEach(b => { b.onclick = () => c.scrollTo({ left: cen(b), behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); });
-  c.scrollLeft = cen(bs[0]); diz(0);
+  const inicio = Math.max(0, discos.findIndex(x => !("n" in x))), k0 = F.indexOf(discos[inicio].f);
+  c.scrollLeft = cen(bs[k0]); diz(k0);
 }
 function quadro() {
   const L = D.listas.find(l => l.id === estado.lista) || D.listas[0], faltam = L.itens.filter(i => i[4] === 0 && !dispensados.has(id(i[1], i[2])));
   $("#quadro").innerHTML = `<div class="progresso" style="--x:${100 * L.ouvidos / L.n}%"></div><p><b class="n">${num(L.ouvidos)}</b> de ${num(L.n)} ouvidos</p><p class="fraca">${esc(L.de)}${L.ano ? ", " + L.ano : ""}: ${esc(L.sobre)}. <a href="${esc(L.url)}" target="_blank" rel="noopener">Ver a lista</a></p><h3 style="margin-top:20px">${L.itens[0][0] ? "Os mais bem colocados que faltam" : "Alguns que faltam"}</h3>${lista(faltam.slice(0, 20).map(i => [i[2], i[1], i[0] ? `${i[0]}º` : String(i[3])]), 5)}`;
 }
 function descobrir() {
-  const B = D.banca, discos = B.discos.filter(x => !dispensados.has(id(x.a, x.al))), F = [...new Set(discos.map(x => x.f))], sem = D.semana.itens.filter(x => !dispensados.has(id(x[0], x[1])));
-  $("#tela").innerHTML = "<h1>Descobrir</h1>" + (F.length ? `<p class="fraca">Gire para trocar de revista</p><div class="dial e"><div class="est">${F.map(f => `<button type="button">${esc(f)}</button>`).join("")}</div></div>
+  const B = D.banca, discos = [...(B.cativos || []), ...B.discos].filter(x => !dispensados.has(id(x.a, x.al))), F = [...new Set(discos.map(x => x.f))], sem = D.semana.itens.filter(x => !dispensados.has(id(x[0], x[1])));
+  $("#tela").innerHTML = "<h1>Descobrir</h1>" + (F.length ? `<p class="fraca">Gire para trocar de revista ou canal</p><div class="dial e"><div class="est">${F.map(f => `<button type="button">${esc(f)}</button>`).join("")}</div></div>
       <div class="movel radio"><p class="fraca um" id="rq"></p><h2 class="um" id="ra"></h2><p class="um" id="rd"></p><p class="txt" id="rt"></p>
       <div class="par"><a class="bt cheio" target="_blank" rel="noopener">Ler</a><a class="bt" style="background:var(--chao)" target="_blank" rel="noopener">Ouvir</a></div><div class="par" style="--painel:var(--chao)"><div id="rg" style="display:grid"></div><button type="button" class="bt" id="outra"></button></div></div>` : `<p class="fraca">Nenhuma resenha nova por enquanto. Os sites são lidos uma vez por dia.</p>`)
     + (guardados.length ? secao("Minha lista", "Fica guardada só neste aparelho", `<ul class="sorteio">${guardados.map(([a, d]) => `<li style="grid-template-columns:minmax(0,1fr)"><div><h3 class="um">${esc(d || a)}</h3><p class="fraca um">${d ? esc(a) : ""}</p><div class="acoes"><a target="_blank" rel="noopener" href="${spotify(a, d)}">Ouvir</a>${botGuarda(a, d)}</div></div></li>`).join("")}</ul>`) : "")

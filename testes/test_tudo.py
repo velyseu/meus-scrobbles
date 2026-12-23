@@ -254,6 +254,20 @@ class Curadoria(unittest.TestCase):
         self.assertEqual([(x["a"], x["c"]) for x in b["discos"]], [("Novo", ["Camel"])])
         self.assertEqual([x["u"] for x in b["sobre"]], ["https://c"])
 
+    def test_cativos_entram_sem_citar_ninguem(self):
+        base = {"l": "pt", "k": "video", "q": "", "c": [], "tit": [], "a": None, "al": None}
+        v = lambda f, t, u, dia, **k: {**base, "f": f, "t": t, "u": u, "d": f"2026-12-{dia}T10:00+00:00", **k}
+        it = [v("The Needle Drop", "Isobel - scarlet ALBUM REVIEW", "u1", 11, a="Isobel", al="scarlet"),
+              v("The Needle Drop", "Top 50 Songs of 2026", "u2", 22),
+              v("Regis Tadeu", "Slipknot - O Que Um Velho Crítico Acha", "u3", 17, tit=["Slipknot"], c=["Slipknot"]),
+              v("Regis Tadeu", "Discos Raros #08 - Destruídos", "u4", 20),
+              v("Regis Tadeu", "Fiuk - O Fracasso 01", "https://www.youtube.com/shorts/x", 18)]
+        b = cu.banca({"lido": "x", "itens": it}, {"Slipknot": 40}, datetime.fromisoformat("2026-12-22T10:00+00:00"))
+        self.assertEqual([(x["f"], x["a"], x["al"], x["n"]) for x in b["cativos"]],
+                         [("Fantano", "Isobel", "scarlet", 0), ("Régis Tadeu", "Discos Raros #08", "Destruídos", None),
+                          ("Régis Tadeu", "Slipknot", "O Que Um Velho Crítico Acha", 40)])
+        self.assertEqual(b["sobre"], [])  # não aparece duas vezes
+
 
 class Imprensa(unittest.TestCase):
     CIT = im.Citacoes(["Yes", "Genesis", "King Crimson", "The Clash", "Queen", "Nirvana", "X"])

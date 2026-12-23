@@ -1,5 +1,5 @@
 // Rede primeiro, cópia guardada quando não há internet.
-const CACHE = "scrobbles-9";
+const CACHE = "scrobbles-10";
 const BASE = ["./", "estilo.css", "app.js", "dados.json", "diario.json", "manifest.webmanifest", "capa-192.png", "fontes/schibsted.woff2"];
 self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE)).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("scrobbles-") && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));

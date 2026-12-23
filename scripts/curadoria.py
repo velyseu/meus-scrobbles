@@ -20,6 +20,9 @@ OUTRO_NOME = {("tylerthecreator", "scumfuckflowerboy"): "flowerboy", ("ledzeppel
               ("beatles", "whitealbum"): "beatles"}
 CONHECIDO = 15  # com mais execuções que isso, o artista não é novidade para a semana
 NAO_OUVIDO, COMECADO, OUVIDO, DUVIDA = range(4)
+# Estes têm estação própria no rádio, citem ou não alguém que eu ouço: fonte -> nome da estação.
+CATIVOS = {"The Needle Drop": "Fantano", "Regis Tadeu": "Régis Tadeu"}
+POR_CATIVO = 5
 
 
 def letras(nome):
@@ -142,11 +145,33 @@ def variar(xs, n):
     return out
 
 
+def cativos(imprensa, acervo):
+    """Os últimos vídeos de quem tem estação própria, com quantas vezes já ouvi o artista do título."""
+    out = []
+    for fonte, estacao in CATIVOS.items():
+        meus = []
+        for i in sorted(imprensa.get("itens", []), key=lambda i: i["d"], reverse=True):
+            a, _, al = (i["a"], "", i["al"]) if i["a"] else i["t"].partition(" - ")
+            if i["f"] != fonte or not al or "/shorts/" in i["u"]:
+                continue
+            serie = bool(re.search(r"#\d", a))  # "Discos Raros #08" não é um artista
+            meus.append({"f": estacao, "l": i["l"], "k": i["k"], "t": i["t"], "u": i["u"], "q": "", "d": i["d"], "c": [],
+                         "a": a, "al": al, "n": None if serie else acervo[chave(a)], "disco": bool(i["a"])})
+        out += meus[:POR_CATIVO]
+    return out
+
+
 def banca(imprensa, total, agora):
     """Separa os textos em discos novos para mim, leituras e textos sobre quem já ouço."""
-    acervo = Counter({chave(a): k for a, k in total.items()})
+    acervo = Counter()
+    for a, k in total.items():
+        acervo[chave(a)] += k
+    fixos = cativos(imprensa, acervo)
+    ja = {x["u"] for x in fixos}
     discos, leituras, sobre = [], [], []
     for i in imprensa.get("itens", []):
+        if i["u"] in ja:
+            continue
         dias = (agora - datetime.fromisoformat(i["d"])).days
         citados = [a for a in i["c"] if not i["a"] or chave(a) != chave(i["a"])]
         nota = sum(math.log2(1 + total.get(a, 0)) for a in citados[:12]) * 0.5 ** (dias / 21)
@@ -161,7 +186,7 @@ def banca(imprensa, total, agora):
             leituras.append((nota, x))
     ordena = lambda xs, n: [x for _, x in sorted(xs, key=lambda y: (-y[0], y[1]["u"]))[:n]]
     return {"lido": imprensa.get("lido"), "fontes": sorted({i["f"] for i in imprensa.get("itens", [])}),
-            "discos": variar(discos, 24), "leituras": ordena(leituras, 12), "sobre": ordena(sobre, 12)}
+            "cativos": fixos, "discos": variar(discos, 24), "leituras": ordena(leituras, 12), "sobre": ordena(sobre, 12)}
 
 
 def montar(D, ss, listas, imprensa, brasileiros, total, agora, hoje):
