@@ -5,6 +5,7 @@ Guarda o que eu ouço no Spotify e calcula as estatísticas do app.
 - `scripts/spotify.py` busca as últimas faixas a cada duas horas e guarda em `dados/scrobbles.csv`.
 - `scripts/calcular.py` gera `site/dados.json`, que o app lê. Não vai para o git: é refeito a cada rodada.
 - `site/` é o app, publicado no GitHub Pages a cada importação. Funciona sem internet depois de aberto uma vez.
+- `site/diario.json`, feito junto, tem o que tocou em cada dia. Só a aba Relatórios o abre, para contar qualquer período no próprio celular.
 - `scripts/importar_csv.py` carrega um CSV exportado do Last.fm.
 - `scripts/conferir.py` compara as contas com a página feita do Last.fm em 12/11/2026.
 - `dados/generos.json` guarda o gênero, a década e o país de cada artista.
@@ -20,7 +21,7 @@ Para incluir outra revista ou canal, basta acrescentar uma linha em `FEEDS`.
 
 ## O visual
 
-Cada tela é um aparelho de som, no estilo dos rádios e toca-discos da Braun dos anos 60: toca-discos (Início), prateleira de lombadas (Rankings), sulco de vinil (História), tocador de CD (Gêneros) e rádio (Descobrir). A fonte, livre, é a Schibsted Grotesk.
+Cada tela é um aparelho de som, no estilo dos rádios e toca-discos da Braun dos anos 60: toca-discos (Início), prateleira de lombadas (Rankings), sulco de vinil (História), tocador de CD (Gêneros), rádio (Descobrir) e fita cassete (Relatórios). A fonte, livre, é a Schibsted Grotesk.
 
 As capas não são baixadas nem imitadas: entram só como cor. `dados/discos.json` tem uma linha por disco, com artista, disco, ano e três cores que lembram a capa (fundo, segunda cor e filete). Um disco sem cores fica branco. De 1990 em diante, o disco aparece como CD.
 

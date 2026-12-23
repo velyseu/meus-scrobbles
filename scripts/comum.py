@@ -11,6 +11,7 @@ DISCOS = RAIZ / "dados" / "discos.json"
 LISTAS = RAIZ / "dados" / "listas.json"
 IMPRENSA = RAIZ / "dados" / "imprensa.json"
 SAIDA = RAIZ / "site" / "dados.json"
+DIARIO = RAIZ / "site" / "diario.json"
 CAMPOS = ["uts", "artista", "album", "faixa"]
 
 

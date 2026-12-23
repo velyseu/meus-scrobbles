@@ -128,6 +128,15 @@ class Discos(unittest.TestCase):
         self.assertEqual(self.F.ficha("Cartola", "Cartola (1974)"), [1974, 0, ["#1", "#2", "#3"]])
         self.assertEqual(self.F.ficha("Cartola", "Cartola (1976)"), [1976, 0, 0])
 
+    def test_diario_junta_edicoes_e_conta_por_dia(self):
+        L = [(uts("2024-01-01 10:00"), "Yes", "90125", "Leave It"), (uts("2024-01-01 11:00"), "Yes", "90125 (Deluxe Version)", "Leave It"),
+             (uts("2024-01-03 11:00"), "Yes", "", "Solta")]
+        d = discos.diario([s for s in c.preparar(L, MAPA) if not s.ruido], self.F)
+        self.assertEqual((d["inicio"], d["artistas"]), ("2024-01-01", ["Yes"]))
+        self.assertEqual(d["discos"], [["90125", 0, 1983, 0, ["#4", "#5", "#6"]]])
+        self.assertEqual(d["faixas"], [["Leave It", 0, 0], ["Solta", 0, -1]])
+        self.assertEqual(d["dias"], [[0, 0, 0], [2, 1]])
+
     def test_vinil_ou_cd(self):
         self.assertEqual(self.F.ficha("Yes", "90125 (Deluxe Version)"), [1983, 0, ["#4", "#5", "#6"]])
         self.assertEqual(self.F.ficha("Banda Nova", "Sem ano"), [0, 1, 0])

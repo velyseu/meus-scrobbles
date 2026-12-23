@@ -7,6 +7,7 @@ const tipo = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
   const s = http.createServer((q, r) => { const f = path.join(B, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')); fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': tipo[path.extname(f)] || 'application/octet-stream' }); r.end(d || ''); }); }).listen(0);
   const b = await chromium.launch(); let ruim = 0;
   const casos = {
+    relatorios: async (cada) => { while (!$('#rl ol')) await new Promise(r => setTimeout(r, 50)); for (const m of ['semana', 'ano', 'tudo', 'datas', 'mes']) { $(`[data-rel=modo] [data-v=${m}]`).click(); for (let k = 0; k < 6; k++) { for (const t of ['artists', 'tracks', 'albums']) for (const n of [5, 50]) { $(`[data-rel=tipo] [data-v=${t}]`).click(); $(`[data-rel=n] [data-v="${n}"]`).click(); await cada([m, k, t, n].join(' ')); } const b = $('#rq button:not(:disabled)'); if (!b) break; b.click(); } } },
     rankings: async (cada) => { for (const t of ['artists', 'tracks', 'albums']) for (const p of ['ult30', ...Object.keys(D.years)]) { $(`[data-v="${t}"]`).click(); $(`[data-v="${p}"]`).click(); await cada(t + ' ' + p); } },
     inicio: async (cada) => { for (let k = D.semanas.length - 1; k > 0; k--) { $('[data-passo="-1"]').click(); await cada('semana ' + k); } },
     historia: async (cada) => { const c = $('#agM'); for (let k = +c.max; k >= 0; k--) { c.value = k; c.dispatchEvent(new Event('input')); await cada('mês ' + k); } },
@@ -19,8 +20,8 @@ const tipo = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
     const r = await p.evaluate(async src => {
       const espera = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))), T = $('#tela');
       // tudo que tem lugar próprio na tela, menos o que gira de propósito, rola ou é lista que troca de itens
-      // nos rankings a lista muda de tamanho mesmo; o que não pode mexer são os botões
-      const mede = () => [...T.querySelectorAll(location.hash === '#rankings' ? '.seletor,.seletor *' : '*')].filter(e => !e.closest('svg *,.roda,.fatias,.fita *,.est *,#gs *,#gq *') && !/^(B|SPAN|SMALL|I)$/.test(e.tagName)).map(e => { const r = e.getBoundingClientRect(); return [(e.id || e.className || e.tagName), Math.round(r.top), Math.round(r.height), Math.round(r.left), Math.round(r.width)].join(); });
+      // nos rankings e relatórios a lista muda de tamanho mesmo; o que não pode mexer é o que está acima dela
+      const mede = () => [...T.querySelectorAll(location.hash === '#rankings' ? '.seletor,.seletor *' : '*')].filter(e => !e.closest('svg *,.roda,.fatias,.bobina,#rl,#rq *,#rl + .nota,.fita *,.est *,#gs *,#gq *') && !/^(B|SPAN|SMALL|I)$/.test(e.tagName)).map(e => { const r = e.getBoundingClientRect(); return [(e.id || e.className || e.tagName), Math.round(r.top), Math.round(r.height), Math.round(r.left), Math.round(r.width)].join(); });
       const a = mede(), pulos = new Set(), cortes = new Set(); let n = 0;
       await (0, eval)('(' + src + ')')(async nome => { await espera(); n++; const b = mede(); if (a.length !== b.length) pulos.add(`${nome}: ${a.length} peças viraram ${b.length}`); b.forEach((x, i) => x !== a[i] && pulos.add(`${nome}: ${a[i]} -> ${x}`)); for (const e of T.querySelectorAll('[style*=height]')) if (e.scrollHeight > e.clientHeight + 2) cortes.add(`${nome}: texto cortado em ${e.id}`); });
       return { n, pulos: [...pulos].slice(0, 5), cortes: [...cortes].slice(0, 5) };

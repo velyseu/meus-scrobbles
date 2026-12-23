@@ -294,8 +294,124 @@ function descobrir() {
   $("#qual").onchange = e => { estado.lista = e.target.value; quadro(); }; quadro();
 }
 
+/* ---------- Relatórios: a fita cassete ---------- */
+const rel = { tipo: "albums", n: 20, modo: "mes", k: { semana: 0, mes: 0, ano: 0, tudo: 0 }, de: "", ate: "" };
+const K7 = { L: 354, A: 224, bobinas: [122, 232], y: 120 };
+let diario = null; // o que tocou em cada dia; só é buscado quando a aba abre
+const abrirDiario = () => diario ||= fetch("diario.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
+  d.zero = Date.parse(d.inicio) / 864e5; const vistos = new Map(); // a mesma faixa em dois discos conta como uma só
+  d.igual = d.faixas.map(([t, a], i) => { const k = a + "|" + t; if (!vistos.has(k)) vistos.set(k, i); return vistos.get(k); }); return d;
+}).catch(e => { diario = null; throw e; });
+const nDia = iso => Date.parse(iso) / 864e5, isoDe = n => new Date(n * 864e5).toISOString().slice(0, 10);
+const dataCurta = iso => data(iso);
+/** Os períodos possíveis de cada modo, do mais novo ao mais antigo: [texto, primeiro dia, último dia]. */
+function periodos(modo) {
+  if (modo === "semana") return D.semanas.map(s => [semanaDe(s[0]), nDia(s[0]), nDia(s[0]) + 6]).reverse();
+  if (modo === "mes") return D.months.map(({ m }) => [mes(m), nDia(m + "-01"), Date.UTC(+m.slice(0, 4), +m.slice(5), 0) / 864e5]).reverse();
+  if (modo === "ano") return Object.keys(D.years).filter(y => y !== "all").sort().reverse().map(y => [y, nDia(y + "-01-01"), nDia(y + "-12-31")]);
+  if (modo === "tudo") return [[`desde ${mes(D.meta.first)}`, nDia(D.meta.first.slice(0, 10)), nDia(D.meta.last.slice(0, 10))]];
+  const [a, b] = [rel.de, rel.ate].sort(); return [[a === b ? dataCurta(a) : `${dataCurta(a)} a ${dataCurta(b)}`, nDia(a), nDia(b)]];
+}
+/** Conta um período. Devolve linhas [título, artista, vezes, ano, cd, cores], já em ordem. */
+function contar(d, tipo, ini, fim) {
+  const n = new Map(); let total = 0;
+  for (const [dia, ...xs] of d.dias) if (dia + d.zero >= ini && dia + d.zero <= fim) for (const f of xs) { total++; const k = tipo === "albums" ? d.faixas[f][2] : tipo === "artists" ? d.faixas[f][1] : d.igual[f]; if (k >= 0) n.set(k, (n.get(k) || 0) + 1); }
+  const linhas = [...n].sort((a, b) => b[1] - a[1] || a[0] - b[0]).map(([k, v]) => tipo === "artists" ? [d.artistas[k], "", v] : tipo === "tracks" ? [d.faixas[k][0], d.artistas[d.faixas[k][1]], v] : [d.discos[k][0], d.artistas[d.discos[k][1]], v, ...d.discos[k].slice(2)]);
+  return { linhas, total };
+}
+const NOMES = { albums: ["disco", "discos", "ouvidos", "Meu"], artists: ["artista", "artistas", "ouvidos", "Meu"], tracks: ["faixa", "faixas", "ouvidas", "Minha"] };
+const titulo = (tipo, n) => { const [um, muitos, ouvidos, meu] = NOMES[tipo]; return n === 0 ? "Silêncio" : n === 1 ? `${meu} ${um} mais ${ouvidos.slice(0, -1)}` : `${meu}s ${n} ${muitos} mais ${ouvidos}`; };
+/** O desenho da fita, sem os textos nem as bobinas. As cores da etiqueta vêm do disco mais ouvido do período. */
+const cassete = (plastico, c) => `<rect width="354" height="224" rx="14" fill="${plastico}"/><path d="M66 224L80 174H274L288 224Z" fill="#fff" fill-opacity=".09"/>${[[10, 10], [344, 10], [10, 214], [344, 214]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="#fff" fill-opacity=".28"/>`).join("")}${[[118, 206], [236, 206]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5.500" fill="#000" fill-opacity=".45"/>`).join("")}`
+  + `<path d="M26 18H328a6 6 0 0 1 6 6V156a6 6 0 0 1-6 6H26a6 6 0 0 1-6-6V24a6 6 0 0 1 6-6Z" fill="#fdfdfb"/><path d="M34 54H320M34 78H320" stroke="#d4d4cd"/><path d="M20 90H334V156a6 6 0 0 1-6 6H26a6 6 0 0 1-6-6Z" fill="${c[0]}"/><path d="M20 86H334V91H20Z" fill="${c[1]}"/>`
+  + `<clipPath id="jan"><rect x="88" y="99" width="178" height="42" rx="21"/></clipPath><g clip-path="url(#jan)"><path d="M80 90H280V150H80Z" fill="#161615"/><circle cx="122" cy="120" r="40" fill="#5b4336"/><circle cx="232" cy="120" r="24" fill="#5b4336"/></g><rect x="88" y="99" width="178" height="42" rx="21" fill="none" stroke="#fdfdfb" stroke-width="2"/>`;
+const bobina = `<circle r="15" fill="#f4f4f0"/><circle r="9" fill="#161615"/>${[0, 60, 120, 180, 240, 300].map(g => `<path d="M-1.400 -9.500H1.400V-5H-1.400Z" fill="#f4f4f0" transform="rotate(${g})"/>`).join("")}<circle cy="-12" r="1.400" fill="#161615"/>`;
+const linhaRel = (x, i, tipo, mx) => tipo === "albums" ? lombada([x[1], x[0], x[2], x[3], x[4], x[5]]).replace("<li>", `<li><span class="pos n">${i + 1}</span>`)
+  : `<li style="--x:${100 * x[2] / mx}%"><span class="pos n">${i + 1}</span><span class="um">${esc(x[0])}</span><span class="n">${num(x[2])}</span>${x[1] ? `<small class="um">${esc(x[1])}</small>` : ""}</li>`;
+
+/** A imagem para compartilhar: a fita em cima e a lista embaixo, sempre no tema claro. */
+async function fotografar(r) {
+  const W = 1080, N = r.linhas.length, col = N > 20 ? 2 : 1, porCol = Math.ceil(N / col), a = N <= 5 ? 118 : N <= 10 ? 102 : N <= 20 ? 82 : 78, e = 760 / K7.L, topo = 60 + K7.A * e + 44, H = Math.round(topo + porCol * a + 110);
+  const tela = document.createElement("canvas"); tela.width = W; tela.height = H; const c = tela.getContext("2d");
+  await Promise.all([400, 650].map(p => document.fonts.load(`${p} 40px Schibsted`)));
+  const letra = (peso, t) => { c.font = `${peso} ${t}px Schibsted, system-ui, sans-serif`; }, caixa = (x, y, w, h, q, cor) => { c.fillStyle = cor; c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, q) : c.rect(x, y, w, h); c.fill(); };
+  const cabe = (t, w) => { if (c.measureText(t).width <= w) return t; let k = t.length; while (k && c.measureText(t.slice(0, k).trimEnd() + "…").width > w) k--; return t.slice(0, k).trimEnd() + "…"; };
+  const escreve = (t, x, y, w, cor, lado = "left") => { c.fillStyle = cor; c.textAlign = lado; c.fillText(cabe(t, w), x, y); };
+  caixa(0, 0, W, H, 0, "#e3e3df");
+  const img = new Image(); await new Promise((ok, erro) => { img.onload = ok; img.onerror = erro; img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${K7.L * 3}" height="${K7.A * 3}" viewBox="0 0 ${K7.L} ${K7.A}">${cassete("#242422", r.cores)}${K7.bobinas.map((x, i) => `<g transform="translate(${x} ${K7.y}) rotate(${i * 25})">${bobina}</g>`).join("")}</svg>`); });
+  c.drawImage(img, 160, 60, K7.L * e, K7.A * e);
+  letra(650, 18.5 * e); escreve(r.titulo, 160 + 34 * e, 60 + 47 * e, 286 * e, "#1a1a18"); letra(450, 16 * e); escreve(r.periodo, 160 + 34 * e, 60 + 72 * e, 286 * e, "#1a1a18");
+  const larg = (W - 120 - (col - 1) * 40) / col, mx = N ? r.linhas[0][2] : 1, pos = col === 2 ? 50 : 66, g = Math.round(a * (a > 100 ? .33 : .37)), p = Math.round(g * .78);
+  r.linhas.forEach((x, i) => {
+    const X = 60 + Math.floor(i / porCol) * (larg + 40), Y = topo + i % porCol * a, fim = X + larg, vez = col === 2 ? 62 : 104;
+    letra(450, g); escreve(String(i + 1), X, Y + a / 2 + g * .35, pos, "#55554f"); escreve(num(x[2]), fim, Y + a / 2 + g * .35, vez, "#1a1a18", "right");
+    const L = X + pos, larguraTexto = fim - vez - L; let cor = "#1a1a18", T = L;
+    if (r.tipo === "albums") {
+      const [, , , , ehCd, k] = x, f = k ? k[0] : "#fdfdfb"; cor = tintaSobre(f, ...(k ? [k[2], k[1]] : [])); T = L + (ehCd ? 38 : 32);
+      caixa(L, Y + 2, larguraTexto, a - 5, ehCd ? 8 : 4, ehCd ? "#a9a9a2" : f); if (ehCd) caixa(L + 14, Y + 2, larguraTexto - 28, a - 5, 0, f);
+      caixa(L + (ehCd ? 14 : 0), Y + 2, 14, a - 5, 0, k ? k[1] : "#d8d8d1");
+    } else { caixa(X, Y + a - 3, larg, 3, 0, "#bcbcb5"); caixa(X, Y + a - 3, larg * x[2] / mx, 3, 0, "#1a1a18"); }
+    const w = fim - vez - T - (r.tipo === "albums" ? 24 : 0), sub = r.tipo === "albums" && x[3] && !x[0].includes(x[3]) ? `${x[1]}, ${x[3]}` : x[1];
+    letra(650, g); if (!sub) return escreve(x[0], T, Y + a / 2 + g * .35, w, cor);
+    escreve(x[0], T, Y + a / 2 - g * .08, w, cor); letra(450, p); escreve(sub, T, Y + a / 2 + p * 1.12, w, cor);
+  });
+  letra(450, 28); escreve(r.rodape, 60, H - 48, W - 120, "#55554f");
+  return new Promise((ok, erro) => tela.toBlob(b => b ? ok(b) : erro(new Error("imagem vazia")), "image/png"));
+}
+const emTexto = r => `${r.titulo}, ${r.periodo}\n\n${r.linhas.map((x, i) => `${i + 1}. ${x[0]}${x[1] ? `, ${x[1]}` : ""} (${num(x[2])})`).join("\n")}\n\n${r.rodape}`;
+function relatorios() {
+  const ultimo = D.meta.last.slice(0, 10), seta = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`, parado = guarda.ler("parado", false);
+  rel.ate ||= ultimo; rel.de ||= isoDe(nDia(ultimo) - 29);
+  const grupo = (nome, ops, rotulo) => seletor(nome, ops, String(rel[nome]), rotulo).replace("data-escolha", "data-rel");
+  $("#tela").innerHTML = `<h1>Relatórios</h1><div class="k7${parado ? " parado" : ""}"><svg viewBox="0 0 ${K7.L} ${K7.A}" role="img" aria-labelledby="kt kp"><g id="kd">${cassete("var(--k7)", ["#f04e12", "#1a1a18"])}</g><text x="34" y="47" id="kt"></text><text x="34" y="72" id="kp"></text></svg>`
+    + K7.bobinas.map(x => `<div class="bobina" style="left:${(100 * (x - 15) / K7.L).toFixed(4)}%"><div class="gira"><svg viewBox="-15 -15 30 30" aria-hidden="true">${bobina}</svg></div></div>`).join("") + `<button type="button" class="toca" aria-label="Fita girando" aria-pressed="${!parado}"></button></div>`
+    + grupo("tipo", [["albums", "Discos"], ["artists", "Artistas"], ["tracks", "Faixas"]], "O que contar") + grupo("n", [["5", "5"], ["10", "10"], ["20", "20"], ["50", "50"]], "Quantos") + grupo("modo", [["semana", "Semana"], ["mes", "Mês"], ["ano", "Ano"], ["tudo", "Tudo"], ["datas", "Datas"]], "Período")
+    + `<div class="quando" id="rq"></div><div class="par"><button type="button" class="bt cheio" id="manda" disabled>Compartilhar</button><button type="button" class="bt" id="copia" disabled>Copiar texto</button></div><div id="rl"><p class="fraca">Abrindo o histórico…</p></div>`
+    + nota("Compartilhar envia uma imagem com a fita e a lista. As cores da etiqueta são as do disco mais ouvido do período. Toque na fita para parar ou voltar a girar.");
+  const manda = $("#manda"), copia = $("#copia"), q = $("#rq"), teste = new File([""], "a.png", { type: "image/png" }), envia = !!navigator.canShare?.({ files: [teste] });
+  let d = null, r = null, foto = null, espera = 0;
+  if (!envia) manda.textContent = "Baixar imagem";
+  $(".toca").onclick = e => { const p = $(".k7").classList.toggle("parado"); guarda.por("parado", p); e.currentTarget.setAttribute("aria-pressed", !p); };
+  const conta = () => {
+    const ps = periodos(rel.modo), [periodo, ini, fim] = ps[rel.k[rel.modo] || 0], ult = nDia(ultimo);
+    $("#kp").textContent = periodo; if (!d) return;
+    const { linhas, total } = contar(d, rel.tipo, ini, fim), xs = linhas.slice(0, rel.n), lider = contar(d, "albums", ini, fim).linhas[0], mx = xs.length ? xs[0][2] : 1;
+    r = { tipo: rel.tipo, linhas: xs, titulo: titulo(rel.tipo, xs.length), periodo, cores: lider?.[5] || ["#f04e12", "#1a1a18"], rodape: `${faixas(total)} no período${fim >= ult && ini <= ult ? `, até ${data(ultimo)}` : ""}` };
+    $("#kt").textContent = r.titulo; $("#kd").innerHTML = cassete("var(--k7)", r.cores);
+    $("#rl").innerHTML = xs.length ? `<ol class="${rel.tipo === "albums" ? "pilha" : "linhas medida"} num">${xs.map((x, i) => linhaRel(x, i, rel.tipo, mx)).join("")}</ol><p class="fraca" style="margin-top:14px">${r.rodape}</p>` : `<p class="fraca">Nada tocou neste período.</p>`;
+    manda.disabled = copia.disabled = !xs.length; copia.textContent = "Copiar texto";
+    // A imagem fica pronta antes do toque: o celular só deixa compartilhar logo depois dele.
+    clearTimeout(espera); foto = null; const deste = r; if (xs.length) espera = setTimeout(() => { if (r === deste) foto = fotografar(deste); }, 250);
+  };
+  const quando = () => {
+    q.classList.toggle("datas", rel.modo === "datas");
+    if (rel.modo === "datas") {
+      q.innerHTML = [["de", "Do dia"], ["ate", "Ao dia"]].map(([k, n]) => `<input class="campo" type="date" id="r-${k}" aria-label="${n}" value="${rel[k]}" min="${D.meta.first.slice(0, 10)}" max="${ultimo}">`).join("");
+      $$("input", q).forEach(i => { i.onchange = () => { if (!i.value) { i.value = rel[i.id.slice(2)]; return; } rel[i.id.slice(2)] = i.value; conta(); }; });
+    } else {
+      const ps = periodos(rel.modo), k = () => rel.k[rel.modo];
+      q.innerHTML = `<button type="button" class="bt" aria-label="Período anterior">${seta("M15 5l-7 7 7 7")}</button><select class="campo" id="r-periodo" aria-label="Qual período">${ps.map((p, i) => `<option value="${i}">${maiusc(p[0])}</option>`).join("")}</select><button type="button" class="bt" aria-label="Período seguinte">${seta("M9 5l7 7-7 7")}</button>`;
+      const [antes, depois] = $$("button", q), s = $("select", q), vai = i => { rel.k[rel.modo] = Math.max(0, Math.min(ps.length - 1, i)); s.value = k(); antes.disabled = k() === ps.length - 1; depois.disabled = k() === 0; conta(); };
+      antes.onclick = () => vai(k() + 1); depois.onclick = () => vai(k() - 1); s.onchange = () => vai(+s.value); s.disabled = ps.length === 1; vai(k()); return;
+    }
+    conta();
+  };
+  $$("[data-rel]").forEach(g => { g.onclick = e => { const b = e.target.closest("button"); if (!b) return; const nome = g.dataset.rel; rel[nome] = nome === "n" ? +b.dataset.v : b.dataset.v; $$("button", g).forEach(x => x.setAttribute("aria-pressed", x === b)); nome === "modo" ? quando() : conta(); }; });
+  copia.onclick = async () => { const t = emTexto(r); try { await navigator.clipboard.writeText(t); copia.textContent = "Copiado"; } catch { copia.textContent = "Não copiou"; } setTimeout(() => { copia.textContent = "Copiar texto"; }, 2000); };
+  manda.onclick = async () => {
+    const deste = r, nome = `${titulo(deste.tipo, deste.linhas.length)} ${deste.periodo}`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-") + ".png";
+    try {
+      const b = await (foto ||= fotografar(deste)), f = new File([b], nome, { type: "image/png" });
+      if (envia) await navigator.share({ files: [f] });
+      else { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = nome; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+    } catch (e) { if (e.name !== "AbortError") { console.error(e); foto = null; manda.textContent = "Tente de novo"; setTimeout(() => { manda.textContent = envia ? "Compartilhar" : "Baixar imagem"; }, 2000); } }
+  };
+  quando();
+  abrirDiario().then(x => { if (!$("#rl")) return; d = x; conta(); }).catch(e => { console.error(e); if ($("#rl")) $("#rl").innerHTML = `<p class="fraca">Não consegui abrir o histórico. Confira a internet e volte a esta aba.</p>`; });
+}
+
 /* ---------- navegação ---------- */
-const telas = { inicio, rankings, historia, generos, descobrir };
+const telas = { inicio, rankings, historia, generos, descobrir, relatorios };
 const atual = () => telas[location.hash.slice(1)] ? location.hash.slice(1) : "inicio";
 function mostrar(topo) {
   const k = atual(); telas[k]();
@@ -318,7 +434,7 @@ addEventListener("hashchange", () => D && mostrar(true));
 let largura = innerWidth; addEventListener("resize", () => { if (D && innerWidth !== largura) { largura = innerWidth; manter(() => mostrar()); } });
 async function carregar() {
   const r = await fetch("dados.json"); if (!r.ok) throw new Error(r.status);
-  const novo = await r.json(), mudou = !D || novo.atualizado !== D.atualizado; D = novo; return mudou;
+  const novo = await r.json(), mudou = !D || novo.atualizado !== D.atualizado; D = novo; if (mudou) diario = null; return mudou;
 }
 moldes();
 carregar().then(() => document.fonts.ready).then(() => mostrar()).catch(e => { console.error(e); $("#tela").innerHTML = `<p class="carregando">Não consegui carregar os dados. Confira a internet e abra o app de novo.</p>`; });

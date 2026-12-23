@@ -12,9 +12,9 @@ from datetime import date, datetime, timedelta, timezone
 from statistics import mean, median
 from zoneinfo import ZoneInfo
 
-from comum import DISCOS, GENEROS, IMPRENSA, LISTAS, SAIDA, gravar_texto, ler_scrobbles
+from comum import DIARIO, DISCOS, GENEROS, IMPRENSA, LISTAS, SAIDA, gravar_texto, ler_scrobbles
 from curadoria import montar
-from discos import Fichas, disco_da_semana, estante, limpo
+from discos import Fichas, diario, disco_da_semana, estante, limpo
 
 FUSO = ZoneInfo("America/Sao_Paulo")
 MIN_POR_FAIXA = 3.5
@@ -138,12 +138,12 @@ def concentracao(cont):
     return out
 
 
-def periodo(ss, estreia, mapa, ano=None):
+def periodo(ss, estreia, mapa, fichas, ano=None):
     dias = Counter(s.dia.isoformat() for s in ss)
     arts = {s.a for s in ss}
     fino = Counter(s.g for s in ss if s.g)
     return {"n": len(ss), "artists": [list(x) for x in top((s.a for s in ss), 15)],
-            "albums": [[*k, n] for k, n in top(((s.a, s.al) for s in ss if s.al), 15)],
+            "albums": estante(ss, fichas, 15),
             "tracks": [[*k, n] for k, n in top(((s.a, s.t) for s in ss), 15)],
             "ua": len(arts), "ut": len({(s.a, s.t) for s in ss}), "days": len(dias),
             "fine": [[mapa["generos"][g]["nome"], n] for g, n in top(fino.elements(), 3)],
@@ -230,7 +230,8 @@ def calcular(linhas, mapa, agora=None, listas=(), imprensa=None, discos=()):
     for s in todos:
         tri[f"{s.ano} T{(s.dia.month + 2) // 3}"].append(s)
     D["quarters"] = [{"q": q, "n": len(g), "g": familias(g, fams)} for q, g in sorted(tri.items())]
-    D["years"] = {"all": periodo(ss, estreia, mapa), **{y: periodo(por_ano[y], estreia, mapa, y) for y in anos}}
+    fichas = Fichas(discos, listas, {a: int(x["decada"]) for a, x in mapa["artistas"].items() if x.get("decada")})
+    D["years"] = {"all": periodo(ss, estreia, mapa, fichas), **{y: periodo(por_ano[y], estreia, mapa, fichas, y) for y in anos}}
 
     cm = Counter(s.m for s in todos)
     D["macro"] = [[k, nome, cm[k]] for k, nome in mapa["familias"].items()]
@@ -370,8 +371,8 @@ def calcular(linhas, mapa, agora=None, listas=(), imprensa=None, discos=()):
                             "low": [list(y) for y in top(c.elements(), None) if y[1] in (3, 4)][:10],
                             "first": x[0].dia.isoformat(), "peak": top((s.mes for s in x), 1)[0][0]})
     hoje = agora.astimezone(FUSO).date()
-    fichas = Fichas(discos, listas, {a: int(x["decada"]) for a, x in mapa["artistas"].items() if x.get("decada")})
     D["semanas"] = semanas(ss, fichas)
+    D["diario"] = diario(ss, fichas)  # vai para um arquivo à parte, que só a aba Relatórios abre
     D["estante"] = estante(ss, fichas)
     brasileiros = {a for a in total if campo(a, "pais") == "Brasil"}
     montar(D, ss, listas, imprensa or {}, brasileiros, total, agora, hoje)
@@ -381,12 +382,10 @@ def calcular(linhas, mapa, agora=None, listas=(), imprensa=None, discos=()):
     D["ult30"] = {"desde": ini.isoformat(), "n": len(u),
                   "antes": sum(1 for s in ss if ini - timedelta(days=30) <= s.dia < ini),
                   "artists": [list(x) for x in top((s.a for s in u), 15)],
-                  "albums": [[*k, k2] for k, k2 in top(((s.a, s.al) for s in u if s.al), 15)],
+                  "albums": estante(u, fichas, 15),
                   "tracks": [[*k, k2] for k, k2 in top(((s.a, s.t) for s in u), 15)],
                   "ua": len({s.a for s in u}), "ut": len({(s.a, s.t) for s in u}),
                   "novos": [[a, total[a]] for a in sorted((a for a, e in estreia.items() if e.dia >= ini), key=lambda a: (-total[a], a))]}
-    for p in (D["ult30"], *D["years"].values()):  # [artista, disco, vezes, ano, cd, cores]
-        p["albums"] = [[a, limpo(al), k, *fichas.ficha(a, al)] for a, al, k in p["albums"]]
     D["semGenero"] = [[a, k] for a, k in top(total.elements(), None) if a not in marcados and k >= 3]
     return D
 
@@ -394,6 +393,7 @@ def calcular(linhas, mapa, agora=None, listas=(), imprensa=None, discos=()):
 def main():
     ler = lambda p, vazio: json.loads(p.read_text(encoding="utf-8")) if p.exists() else vazio
     D = calcular(ler_scrobbles(), ler(GENEROS, None), listas=ler(LISTAS, []), imprensa=ler(IMPRENSA, {}), discos=ler(DISCOS, []))
+    gravar_texto(DIARIO, json.dumps(D.pop("diario"), ensure_ascii=False, separators=(",", ":")))
     gravar_texto(SAIDA, json.dumps(D, ensure_ascii=False, separators=(",", ":")))
     m = D["meta"]
     print(f"{m['n']} scrobbles, {m['artists']} artistas, {m['coverage']}% com gênero, até {m['last']}.")
