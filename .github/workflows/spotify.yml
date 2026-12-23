@@ -3,7 +3,7 @@ name: Importar do Spotify
 
 on:
   schedule:
-    - cron: "17 */2 * * *" # de duas em duas horas: 50 faixas são umas 3 horas de música
+    - cron: "17 * * * *" # de hora em hora, porque o GitHub atrasa e pula rodadas: 50 faixas são umas 3 horas de música
   push:
     branches: [main]
     paths: ["site/**", "scripts/**", "dados/generos.json", "dados/listas.json", "dados/discos.json", "dados/scrobbles.csv", ".github/workflows/spotify.yml"]
@@ -38,6 +38,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ github.ref_name }} # a ponta do ramo: na fila, outra rodada pode ter enviado algo antes
           fetch-depth: 62 # a vigia olha os últimos 60 envios
 
       # Desfaz sozinha um envio que apague histórico ou uma rotina semanal que mexa onde não deve.

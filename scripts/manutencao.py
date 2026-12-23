@@ -27,15 +27,17 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from calcular import FUSO, preparar
-from comum import DISCOS, GENEROS, IMPRENSA, LISTAS, RAIZ, gravar_texto, ler_scrobbles
+from comum import DISCOS, FONTES, GENEROS, IMPRENSA, LISTAS, RAIZ, gravar_texto, ler_scrobbles
 from curadoria import chave
 from discos import Fichas, estante, identidade
+from imprensa import FEEDS
 from vigia import DISCOS as T_DISCOS, GENEROS as T_GENEROS, MANUTENCAO, SEM as T_SEM, git
 
 SEM_RESPOSTA = RAIZ / "dados" / "sem-resposta.json"
 ULTIMO_DIA = RAIZ / "dados" / "ultimo-dia.txt"
 ESPERA = timedelta(days=180)
 QUANTOS = 40  # de cada tipo, por semana
+PARADAS = {"Discoteca Básica"}  # canal que já estava parado quando a lista foi feita
 PAISES = ("Brasil", "EUA e Canadá", "Reino Unido", "Outros países")
 # Marcar como ruído tira o artista dos rankings, então o nome ou as faixas precisam dizer que é ruído.
 SOM = re.compile(r"noise|ru[ií]do|\b(sleep|sono|dormir|rain|chuva|focus|foco|relax\w*|medita\w*|asmr|ocean|oceano|waves|ondas|nature|natureza|hz)\b", re.I)
@@ -74,7 +76,7 @@ def faltam(ss, mapa, fichas, sem, hoje):
     return artistas, discos[:QUANTOS]
 
 
-def saude(ultimo_scrobble, ultimo_dia, imprensa, hoje):
+def saude(ultimo_scrobble, ultimo_dia, imprensa, hoje, perda=None):
     """Avisos sobre o que deveria rodar sozinho. Lista vazia quer dizer que está tudo andando."""
     avisos = []
     dia = datetime.strptime(ultimo_dia, "%d/%m/%Y").date() if ultimo_dia else date.min
@@ -82,11 +84,17 @@ def saude(ultimo_scrobble, ultimo_dia, imprensa, hoje):
         avisos.append(f"A importação não roda desde {ultimo_dia or 'sempre'}.")
     elif (hoje - ultimo_scrobble).days >= 7:
         avisos.append(f"A importação roda, mas nenhuma faixa chega desde {ultimo_scrobble:%d/%m/%Y}.")
+    if perda and (hoje - date.fromisoformat(perda)).days <= 7:
+        avisos.append(f"Em {date.fromisoformat(perda):%d/%m} podem ter faltado faixas: tocaram mais de 50 entre duas importações.")
     lido = date.fromisoformat(imprensa["lido"][:10]) if imprensa.get("lido") else date.min
     if (hoje - lido).days > 3:
         avisos.append("A leitura da imprensa está parada há mais de três dias.")
     if imprensa.get("falhas"):
         avisos.append("Fontes da imprensa que falharam na última leitura: " + ", ".join(map(str, imprensa["falhas"])) + ".")
+    if (hoje - lido).days <= 3:
+        mudas = sorted({f[0] for f in FEEDS} - {i["f"] for i in imprensa.get("itens", [])} - PARADAS)
+        if mudas:
+            avisos.append("Fontes da imprensa sem nenhum texto há 60 dias: " + ", ".join(mudas) + ".")
     return avisos
 
 
@@ -268,7 +276,7 @@ def main():
             print(f"- {a}: " + ("sem resposta" if r is None else ", ".join([mapa["generos"][r[0]]["nome"], *r[1:]])))
         return
     avisos = saude_do_github(rodadas(), datetime.now(FUSO)) + saude(
-        ss[-1].dia, ULTIMO_DIA.read_text().strip() if ULTIMO_DIA.exists() else "", ler(IMPRENSA, {}), hoje)
+        ss[-1].dia, ULTIMO_DIA.read_text().strip() if ULTIMO_DIA.exists() else "", ler(IMPRENSA, {}), hoje, ler(FONTES, {}).get("perda"))
     print("SAÚDE\n" + ("\n".join(f"- {x}" for x in avisos) or "Tudo andando."))
     if artistas:
         print("\nGÊNEROS: " + "; ".join(f"{k} = {v['nome']}" for k, v in mapa["generos"].items()) + f"\nPAÍSES: {'; '.join(PAISES)}")

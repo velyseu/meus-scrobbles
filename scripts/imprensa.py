@@ -45,7 +45,7 @@ AMBIGUOS = set("""air america asia bauhaus beck belo berlioz blondie blur boston
 creed danzig dio elita eloy europe fear fellini focus foreigner free genesis ghost gnome heart helmet hole incubus japan
 kansas kiss lilian loona love madness nico oasis pantera peso prince propaganda pública queen rush sade santana skank sublime
 testament titãs tnt tool toto uk ufo varsóvia wings witchcraft x yes fool snap! journey train poison suede james""".split()) | {"the the", "the church", "the damned", "the band", "government issue"}
-SEPARADOR = re.compile(r"[\s,;/&\"'“”‘’()]*(?:\b(?:and|e|ou|or|y|to|a|with|com|the)\b)?[\s,;/&\"'“”‘’()]*")
+SEPARADOR = re.compile(r"(?=.*(?:[,;/&]|\b(?:and|e|ou|or|y|to|a|with|com)\b))[\s,;/&\"'“”‘’()]*(?:\b(?:and|e|ou|or|y|to|a|with|com|the)\b)?[\s,;/&\"'“”‘’()]*")
 
 
 def pegar(url):
@@ -113,19 +113,30 @@ def disco_do_titulo(t, fonte):
     return (m[1].strip(), m[2].strip(" “”\"")) if m else (None, None)
 
 
+CURTOS = {"beatles", "smiths", "strokes", "kinks", "stooges", "cranberries"}  # dispensam o "The"
+
+
+def tem_curto(a):
+    return a.casefold().startswith("the ") and (" " in a[4:] or a[4:].casefold() in CURTOS)
+
+
+def dobra(nome):
+    return re.sub(r"\s(?:and|e)\s", " & ", nome.casefold())
+
+
 class Citacoes:
     """Acha, num texto, os artistas que eu ouço."""
 
     def __init__(self, artistas):
         self.por_nome = {}
         for a in artistas:
-            self.por_nome.setdefault(a.casefold(), a)
-            if a.casefold().startswith("the ") and " " in a[4:]:
-                self.por_nome.setdefault(a[4:].casefold(), a)
+            self.por_nome.setdefault(dobra(a), a)
+            if tem_curto(a):
+                self.por_nome.setdefault(dobra(a[4:]), a)
         # Sem caixa só no "the" inicial: "queen" minúsculo não é o Queen.
-        nomes = sorted({v for a in artistas for v in ([a, a[4:]] if a.lower().startswith("the ") and " " in a[4:] else [a])
+        nomes = sorted({v for a in artistas for v in ([a, a[4:]] if tem_curto(a) else [a])
                         if len(v) > 2 or v.casefold() in AMBIGUOS}, key=len, reverse=True)
-        alt = "|".join(re.sub(r"^[Tt]he\\? ", "[Tt]he ", re.escape(n)) for n in nomes)
+        alt = "|".join(re.sub(r"\\ (?:\\&|and|e)\\ ", r"\\ (?:&|and|e)\\ ", re.sub(r"(^|\\ )[Tt]he\\ ", r"\1[Tt]he\\ ", re.escape(n))) for n in nomes)
         self.re = re.compile(rf"(?<![\w&-])(?:{alt})(?![\w-])") if nomes else None
         self.grito = re.compile(self.re.pattern, re.I) if nomes else None
 
@@ -137,7 +148,7 @@ class Citacoes:
     def no_texto(self, texto, etiquetas=(), padrao=None):
         if not self.re:
             return []
-        ms = [(m.start(), m.end(), self.por_nome.get(m[0].casefold())) for m in (padrao or self.re).finditer(texto)]
+        ms = [(m.start(), m.end(), self.por_nome.get(dobra(m[0]))) for m in (padrao or self.re).finditer(texto)]
         ms = [m for m in ms if m[2]]
         vale = [m[2].casefold() not in AMBIGUOS for m in ms]
         # Um nome ambíguo vale quando está numa enumeração com outro artista: "Yes, Genesis e King Crimson".
@@ -149,8 +160,8 @@ class Citacoes:
                     vale[i] = True
         c = Counter(m[2] for m, v in zip(ms, vale) if v)
         for e in etiquetas:
-            if e.casefold() in self.por_nome:
-                c[self.por_nome[e.casefold()]] += 1
+            if dobra(e) in self.por_nome:
+                c[self.por_nome[dobra(e)]] += 1
         return [a for a, _ in c.most_common()]
 
 
@@ -160,11 +171,19 @@ def interessa(d, inclui, exclui):
     return not inclui or any(re.search(inclui, c, re.I) for c in d["cat"])
 
 
+def sem_faixas(t):
+    """Tira nomes de músicas, que enganam a busca: “The Misfits / The Rebels” é faixa do Carpenter Brut."""
+    return re.sub(r"“[^”]{1,80}”|\"[^\"]{1,80}\"|\d\d\. .{2,80}? \(\d+:\d\d\)(?: – [^–]{2,60})*", " · ", t)
+
+
 def ler_fonte(f, conhecidos, cit, corte):
     nome, idioma, tipo, url, inclui, exclui, abre = f
     out = []
-    for d in ler_feed(pegar(url)):
-        if d["u"] in conhecidos or d["d"] < corte or not interessa(d, inclui, exclui):
+    lidos = ler_feed(pegar(url))
+    if not lidos:
+        raise ValueError("feed sem nenhum texto")
+    for d in lidos:
+        if d["u"] in conhecidos or not corte <= d["d"] <= corte + timedelta(days=DIAS + 1) or not interessa(d, inclui, exclui):
             continue
         txt = d["txt"]
         if abre and len(txt) < 1500:
@@ -175,7 +194,7 @@ def ler_fonte(f, conhecidos, cit, corte):
         a, al = disco_do_titulo(d["t"], nome)
         quem = "" if tipo == "video" or "@" in d["q"] or d["q"].casefold() == nome.casefold() else d["q"]
         out.append({"f": nome, "l": idioma, "k": tipo, "t": d["t"], "u": d["u"], "q": quem, "d": d["d"].isoformat(timespec="minutes"),
-                    "a": a, "al": al, "tit": cit.no_titulo(d["t"], [a] if a else []), "c": cit.no_texto(txt, d["cat"])})
+                    "a": a, "al": al, "tit": cit.no_titulo(d["t"], [a] if a else []), "c": cit.no_texto(sem_faixas(txt), d["cat"])})
     return out
 
 

@@ -2,7 +2,7 @@
 
 Guarda o que eu ouço no Spotify e calcula as estatísticas do app.
 
-- `scripts/spotify.py` busca as últimas faixas a cada duas horas e guarda em `dados/scrobbles.csv`.
+- `scripts/spotify.py` busca as últimas faixas a cada hora e guarda em `dados/scrobbles.csv`.
 - `scripts/calcular.py` gera `site/dados.json`, que o app lê. Não vai para o git: é refeito a cada rodada.
 - `site/` é o app, publicado no GitHub Pages a cada importação. Funciona sem internet depois de aberto uma vez.
 - `site/diario.json`, feito junto, tem o que tocou em cada dia. Só a aba Relatórios o abre, para contar qualquer período no próprio celular.
@@ -21,7 +21,7 @@ Para incluir outra revista ou canal, basta acrescentar uma linha em `FEEDS`.
 
 ## O que roda sozinho
 
-- **De duas em duas horas**, no GitHub: importa as faixas novas, refaz as contas e publica o app. Uma vez por dia, lê também a imprensa. Não usa IA.
+- **De hora em hora**, no GitHub: importa as faixas novas, refaz as contas e publica o app. Uma vez por dia, lê também a imprensa. Não usa IA.
 - **Uma vez por semana**, uma tarefa agendada do Claude faz a manutenção: completa gênero, década e país de artistas novos, ano e cores de discos novos, e avisa se algo parou. Não recomenda nada. O que ela não sabe fica em `dados/sem-resposta.json` por seis meses.
 
 ### A trava da rotina semanal

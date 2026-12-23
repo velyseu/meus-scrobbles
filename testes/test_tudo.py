@@ -41,21 +41,40 @@ class Spotify(unittest.TestCase):
     def test_converter(self):
         r = sp.converter({"items": [tocada("2026-12-22T10:00:01.987Z", "B", "2"), tocada("2026-12-22T09:00:00Z", "A", "1"),
                                     {"played_at": "2026-12-22T08:00:00Z", "track": None}]})
-        self.assertEqual(r, [(1797930000, "A", "Disco", "1"), (1797933601, "B", "Disco", "2")])
+        self.assertEqual([x[:4] for x in r], [(1797930000, "A", "Disco", "1"), (1797933601, "B", "Disco", "2")])
+
+    def test_item_estranho_nao_derruba_os_outros(self):
+        bom, semdur = tocada("2026-12-22T10:00:00Z", "B", "2"), tocada("2026-12-22T11:00:00Z", "C", "3")
+        semdur["track"]["duration_ms"] = None
+        ruins = [None, {}, {"played_at": None, "track": bom["track"]}, {"played_at": "ontem", "track": bom["track"]}, {"played_at": "2026-12-22T08:00:00Z", "track": {"artists": []}},
+                 tocada("2026-12-22T08:00:00Z", "", "sem artista"), tocada("2026-12-22T08:00:00Z", None, "x")]
+        self.assertEqual([x[1] for x in sp.converter({"items": [*ruins, bom, semdur]})], ["B", "C"])
+        self.assertEqual(sp.converter({"items": None}), [])
+
+    def test_faixa_pulada_nao_comeca_antes_da_anterior(self):
+        a, b = tocada("2026-12-22T09:00:00Z", "A", "1"), tocada("2026-12-22T09:00:40Z", "B", "2")
+        b["track"]["duration_ms"] = 600_000
+        self.assertEqual([(x[1], x[0]) for x in sp.converter({"items": [b, a]})], [("A", 1797930000), ("B", 1797930000)])
 
     def test_corte_e_inicio_da_faixa(self):
         a, b = tocada("2026-12-22T09:00:00Z", "A", "1"), tocada("2026-12-22T10:00:00Z", "B", "2")
         b["track"]["duration_ms"] = 180_400
-        self.assertEqual(sp.converter({"items": [a, b]}, 1797930000), [(1797933600 - 180, "B", "Disco", "2")])
+        self.assertEqual([x[:4] for x in sp.converter({"items": [a, b]}, 1797930000)], [(1797933600 - 180, "B", "Disco", "2")])
 
     def test_juntar(self):
         L = [(i, "A", "", f"f{i}") for i in range(50)]
-        self.assertEqual(sp.juntar(L, L[10:]), (L, 0, False))
-        atrasada = (5, "B", "", "offline")
-        self.assertEqual(sp.juntar(L, [atrasada])[:2], (sorted(L + [atrasada]), 1))
-        novas = [(100 + i, "A", "", "x") for i in range(50)]
-        self.assertTrue(sp.juntar(L, novas)[2])
-        self.assertFalse(sp.juntar([], novas)[2])
+        novo = lambda ini, a, t, dur=180, al="": (ini, a, al, t, ini + dur, dur)
+        self.assertEqual(sp.juntar(L, [novo(u, a, t) for u, a, _, t in L[10:]]), (L, 0))
+        self.assertEqual(sp.juntar(L, [novo(5, "B", "offline")]), (sorted(L + [(5, "B", "", "offline")]), 1))
+        # O Spotify pode mudar um segundo entre duas buscas; repetir a faixa em seguida é outra execução.
+        um = [(1000, "A", "D", "x")]
+        self.assertEqual(sp.juntar(um, [novo(1001, "A", "x")]), (um, 0))
+        self.assertEqual(sp.juntar(um, [novo(1000, "A", "x"), novo(1180, "A", "x", al="D")]), (um + [(1180, "A", "D", "x")], 1))
+
+    def test_usa_a_grafia_do_historico(self):
+        L = [(1, "The Mamas & the Papas", "Disco Azul", "Amor Na Contra Mão")]
+        r, n = sp.juntar(L, [(500, "The Mamas & The Papas", "disco azul", "Amor na Contra Mão", 680, 180), (900, "Novo", "É", "Ñ", 1080, 180)])
+        self.assertEqual((r[1:], n), ([(500, *L[0][1:]), (900, "Novo", "É", "Ñ")], 2))
 
     def test_codigo(self):
         self.assertEqual(sp.codigo(" http://127.0.0.1:8888/callback?code=AQ-x_1&state=z "), "AQ-x_1")
@@ -283,6 +302,21 @@ class Imprensa(unittest.TestCase):
         self.assertEqual(f("A genesis of sorts", ["Genesis"]), ["Genesis"])
         self.assertEqual(f("os Nirvanas da vida"), [])
 
+    def test_grafias_comuns_e_nomes_de_faixas(self):
+        cit = im.Citacoes(["The Beatles", "Chico Science & Nação Zumbi", "Echo & the Bunnymen", "Misfits", "Love", "Joy Division"])
+        self.assertEqual(sorted(cit.no_texto("Beatles, Echo & The Bunnymen e Chico Science e Nação Zumbi")), ["Chico Science & Nação Zumbi", "Echo & the Bunnymen", "The Beatles"])
+        self.assertEqual(cit.no_texto(im.sem_faixas("A faixa “The Misfits / The Rebels” abre o disco")), [])
+        self.assertEqual(cit.no_texto("cover de Joy Division) Love Will Tear Us Apart"), ["Joy Division"])
+
+    def test_feed_vazio_e_falha_e_data_futura_nao_entra(self):
+        agora = datetime.fromisoformat("2026-12-22T12:00+00:00")
+        f = ("F", "pt", "texto", "u", None, None, False)
+        with patch.object(im, "pegar", lambda u: b"<rss><channel></channel></rss>"):
+            self.assertEqual(im.atualizar({}, [], agora, [f])[0]["falhas"], ["F (ValueError)"])
+        xml = b"<rss><channel><item><title>Do futuro</title><link>https://x</link><pubDate>Mon, 21 Jun 2027 10:00:00 +0000</pubDate></item></channel></rss>"
+        with patch.object(im, "pegar", lambda u: xml):
+            self.assertEqual(im.atualizar({}, [], agora, [f])[0]["itens"], [])
+
     def test_titulo_em_maiusculas(self):
         self.assertEqual(sorted(self.CIT.no_titulo("HOJE na MÚSICA: THE CLASH, NIRVANA")), ["Nirvana", "The Clash"])
 
@@ -390,7 +424,10 @@ class Manutencao(unittest.TestCase):
         self.assertEqual((list(sem["artistas"]), len(sem["discos"])), (["Mistério"], 2))
 
     def test_avisa_quando_algo_para(self):
-        ok = {"lido": "2026-12-27T21:00+00:00", "falhas": []}
+        ok = {"lido": "2026-12-27T21:00+00:00", "falhas": [], "itens": [{"f": f[0]} for f in im.FEEDS]}
+        self.assertIn("faltado faixas", mn.saude(date(2026, 12, 27), "27/12/2026", ok, self.HOJE, "2026-12-25")[0])
+        self.assertEqual(mn.saude(date(2026, 12, 27), "27/12/2026", ok, self.HOJE, "2026-12-01"), [])
+        self.assertIn("sem nenhum texto há 60 dias: The Quietus.", mn.saude(date(2026, 12, 27), "27/12/2026", {**ok, "itens": [i for i in ok["itens"] if i["f"] != "The Quietus"]}, self.HOJE)[0])
         self.assertEqual(mn.saude(date(2026, 12, 27), "27/12/2026", ok, self.HOJE), [])
         self.assertIn("não roda desde 20/12/2026", mn.saude(date(2026, 12, 20), "20/12/2026", ok, self.HOJE)[0])
         self.assertIn("nenhuma faixa chega", mn.saude(date(2026, 12, 20), "28/12/2026", ok, self.HOJE)[0])
