@@ -143,7 +143,7 @@
 ["Aphex Twin", "Selected Ambient Works 85-92", 1992, "#f2f1ec #161616 #161616"],
 ["Phil Collins", "No Jacket Required", 1985, "#c2361b #160b08 #f0a368"],
 ["Frank Zappa", "Apostrophe(')", 1974, ""],
-["Gentle Giant", "Octopus", 1972, ""],
+["Gentle Giant", "Octopus", 1972, "#2d5d6e #d9cfae #9a6a43"],
 ["Serú Girán", "Peperina", 1981, ""],
 ["Syd Barrett", "The Madcap Laughs", 1970, "#b5562b #4b3b6b #e9d3b0"],
 ["Neutral Milk Hotel", "In the Aeroplane Over the Sea", 1998, "#d9c08c #3f7f86 #b5482d"],
@@ -158,5 +158,11 @@
 ["Gentle Giant", "Three Friends", 1972, ""],
 ["Supertramp", "Breakfast In America", 1979, "#8db8d8 #f0a42c #f7f2e6"],
 ["Fiona Apple", "When the Pawn...", 1999, ""],
-["Jorge Ben", "Força Bruta", 1970, ""]
+["Jorge Ben", "Força Bruta", 1970, ""],
+["Arthur Verocai", "Encore", 2007, ""],
+["King Crimson", "Larks' Tongues In Aspic", 1973, "#f1ead6 #e0a526 #2b3a6b"],
+["Caravan", "Blind Dog at St. Dunstans", 1976, ""],
+["Emerson, Lake & Palmer", "Tarkus", 1971, "#f2efe6 #7a8b5a #b5482f"],
+["Genesis", "Foxtrot", 1972, "#7fa6b8 #c4262e #e8e4d8"],
+["King Crimson", "In the Wake of Poseidon", 1970, ""]
 ]
