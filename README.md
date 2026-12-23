@@ -21,7 +21,7 @@ Para incluir outra revista ou canal, basta acrescentar uma linha em `FEEDS`.
 
 ## O visual
 
-Cada tela é um aparelho de som, no estilo dos rádios e toca-discos da Braun dos anos 60: toca-discos (Início), prateleira de lombadas (Rankings), sulco de vinil (História), tocador de CD (Gêneros), rádio (Descobrir) e toca-discos com fone sobre a mesa (Relatórios). A fonte, livre, é a Schibsted Grotesk.
+Cada tela é um aparelho de som, no estilo dos rádios e toca-discos da Braun dos anos 60: toca-discos (Início), prateleira de lombadas (Rankings), sulco de vinil (História), tocador de CD (Gêneros), rádio (Descobrir) e CDs empilhados, vistos de cima (Relatórios). A fonte, livre, é a Schibsted Grotesk.
 
 As capas não são baixadas nem imitadas: entram só como cor. `dados/discos.json` tem uma linha por disco, com artista, disco, ano e três cores que lembram a capa (fundo, segunda cor e filete). Um disco sem cores fica branco. De 1990 em diante, o disco aparece como CD.
 

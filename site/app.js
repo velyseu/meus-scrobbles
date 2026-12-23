@@ -80,8 +80,6 @@ function anguloDoBraco(f) { // f vai de 0, em janeiro e na borda, a 1, em dezemb
   const dx = EIXO[0] - PRATO[0], dy = PRATO[1] - EIXO[1], d = Math.hypot(dx, dy), r = 101 - 58 * f;
   return Math.atan2(dx, dy) * 180 / Math.PI - Math.acos((d * d + BRACO * BRACO - r * r) / (2 * d * BRACO)) * 180 / Math.PI;
 }
-const pratoVazio = `<circle cx="132" cy="132" r="118" fill="var(--prato)"/><circle cx="132" cy="132" r="113.500" fill="none" stroke="var(--metal)" stroke-width="2.200" stroke-dasharray="1.500 5.630"/><g fill="none" stroke="var(--vao)" stroke-opacity=".55"><circle cx="132" cy="132" r="96"/><circle cx="132" cy="132" r="84"/></g><circle cx="132" cy="132" r="3" fill="var(--metal)"/>`;
-const bracoEm = (giro = "") => `<circle cx="316" cy="44" r="19" fill="var(--prato)"/><g transform="translate(316 44)"><g class="braco"${giro}><path d="M0 -16V188" stroke="var(--metal)" stroke-width="5" stroke-linecap="round"/><rect x="-7.500" y="-27" width="15" height="17" rx="2" fill="var(--tinta)"/><rect x="-6" y="183" width="12" height="24" rx="2" fill="#d9d9d3" stroke="#6d6d68"/></g><circle r="7" fill="var(--painel)" stroke="var(--metal)" stroke-width="2"/></g>`;
 const fracao = iso => { const y = +iso.slice(0, 4), a = Date.UTC(y, 0, 1); return (Date.parse(iso + "T00:00Z") - a) / (Date.UTC(y + 1, 0, 1) - a); };
 function inicio() {
   const S = D.semanas, U = S.length - 1, mx = Math.max(...S.map(s => s[1])), u = D.ult30, dif = u.n - u.antes;
@@ -91,11 +89,13 @@ function inicio() {
   const marcas = S.map(s => { const m = s[0].slice(0, 7), r = m !== antes && +m.slice(5) % 3 === 1 ? (m.endsWith("01") ? m.slice(0, 4) : M3[+m.slice(5) - 1]) : ""; antes = m; return `<i style="--h:${(3 + 88 * s[1] / mx).toFixed(1)}px"${r ? ` data-m="${r}"` : ""}></i>`; }).join("");
   $("#tela").innerHTML = "<h1>Início</h1>" + (parado >= 7 ? `<p class="aviso" role="status">Nada novo há ${parado} dias. Se você ouviu música nesse tempo, confira a conexão com o Spotify.</p>` : "")
     + `<div class="movel deck${guarda.ler("parado", false) ? " parado" : ""}" id="deck"><svg viewBox="0 0 354 264" aria-hidden="true">
-      ${pratoVazio}
+      <circle cx="132" cy="132" r="118" fill="var(--prato)"/><circle cx="132" cy="132" r="113.500" fill="none" stroke="var(--metal)" stroke-width="2.200" stroke-dasharray="1.500 5.630"/>
+      <g fill="none" stroke="var(--vao)" stroke-opacity=".55"><circle cx="132" cy="132" r="96"/><circle cx="132" cy="132" r="84"/></g><circle cx="132" cy="132" r="3" fill="var(--metal)"/>
       <g id="corpo"></g></svg>
       <div class="roda"><div class="gira"><svg viewBox="-100 -100 200 200" aria-hidden="true"></svg></div></div>
       <svg class="cima" viewBox="0 0 354 264" aria-hidden="true">
-      ${bracoEm()}
+      <circle cx="316" cy="44" r="19" fill="var(--prato)"/>
+      <g transform="translate(316 44)"><g class="braco"><path d="M0 -16V188" stroke="var(--metal)" stroke-width="5" stroke-linecap="round"/><rect x="-7.500" y="-27" width="15" height="17" rx="2" fill="var(--tinta)"/><rect x="-6" y="183" width="12" height="24" rx="2" fill="#d9d9d3" stroke="#6d6d68"/></g><circle r="7" fill="var(--painel)" stroke="var(--metal)" stroke-width="2"/></g>
       </svg><button type="button" class="toca" aria-label="Disco girando" aria-pressed="${!guarda.ler("parado", false)}"></button></div>
       <div class="placa"><p class="fraca um" id="q"></p><h2 class="um" id="a"></h2><p class="um" id="d"></p><p class="fraca um" id="c"></p></div>
       <div class="dial"><div class="fita" tabindex="0" role="slider" aria-label="Semana" aria-valuemin="0" aria-valuemax="${U}">${marcas}</div></div>
@@ -294,7 +294,7 @@ function descobrir() {
   $("#qual").onchange = e => { estado.lista = e.target.value; quadro(); }; quadro();
 }
 
-/* ---------- Relatórios: o toca-discos na mesa ---------- */
+/* ---------- Relatórios: CDs empilhados, vistos de cima ---------- */
 const rel = { tipo: "albums", n: 20, modo: "mes", k: { semana: 0, mes: 0, ano: 0, tudo: 0 }, de: "", ate: "" };
 let diario = null; // o que tocou em cada dia; só é buscado quando a aba abre
 const abrirDiario = () => diario ||= fetch("diario.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
@@ -308,99 +308,81 @@ function periodos(modo) {
   if (modo === "semana") return D.semanas.map(s => [semanaDe(s[0]), nDia(s[0]), nDia(s[0]) + 6]).reverse();
   if (modo === "mes") return D.months.map(({ m }) => [mes(m), nDia(m + "-01"), Date.UTC(+m.slice(0, 4), +m.slice(5), 0) / 864e5]).reverse();
   if (modo === "ano") return Object.keys(D.years).filter(y => y !== "all").sort().reverse().map(y => [y, nDia(y + "-01-01"), nDia(y + "-12-31")]);
-  if (modo === "tudo") return [[`desde ${mes(D.meta.first)}`, nDia(D.meta.first.slice(0, 10)), nDia(D.meta.last.slice(0, 10))]];
+  if (modo === "tudo") return [[`desde ${data(D.meta.first).replace(/^\d+ /, "")}`, nDia(D.meta.first.slice(0, 10)), nDia(D.meta.last.slice(0, 10))]];
   const [a, b] = [rel.de, rel.ate].sort(); return [[a === b ? dataCurta(a) : `${dataCurta(a)} a ${dataCurta(b)}`, nDia(a), nDia(b)]];
 }
-/** Conta um período. Devolve linhas [título, artista, vezes, ano, cd, cores], já em ordem. */
-function contar(d, tipo, ini, fim) {
-  const n = new Map(); let total = 0;
-  for (const [dia, ...xs] of d.dias) if (dia + d.zero >= ini && dia + d.zero <= fim) for (const f of xs) { total++; const k = tipo === "albums" ? d.faixas[f][2] : tipo === "artists" ? d.faixas[f][1] : d.igual[f]; if (k >= 0) n.set(k, (n.get(k) || 0) + 1); }
-  const linhas = [...n].sort((a, b) => b[1] - a[1] || a[0] - b[0]).map(([k, v]) => tipo === "artists" ? [d.artistas[k], "", v] : tipo === "tracks" ? [d.faixas[k][0], d.artistas[d.faixas[k][1]], v] : [d.discos[k][0], d.artistas[d.discos[k][1]], v, ...d.discos[k].slice(2)]);
+/** Conta um período. Devolve as primeiras linhas [título, artista, vezes, ano, cd, cores], já em ordem.
+ *  As cores são de um disco: o próprio, o da faixa ou o mais ouvido do artista no período. */
+function contar(d, tipo, ini, fim, quantas = Infinity) {
+  const n = new Map(), doArtista = new Map(); let total = 0;
+  const soma = (m, k) => m.set(k, (m.get(k) || 0) + 1), ordem = m => [...m].sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+  for (const [dia, ...xs] of d.dias) if (dia + d.zero >= ini && dia + d.zero <= fim) for (const f of xs) {
+    const [, a, al] = d.faixas[f], k = tipo === "albums" ? al : tipo === "artists" ? a : d.igual[f]; total++;
+    if (k >= 0) soma(n, k);
+    if (al >= 0 && tipo === "artists") { if (!doArtista.has(a)) doArtista.set(a, new Map()); soma(doArtista.get(a), al); }
+  }
+  const cor = al => al >= 0 ? d.discos[al][4] : 0;
+  const linhas = ordem(n).slice(0, quantas).map(([k, v]) => {
+    if (tipo === "artists") return [d.artistas[k], "", v, 0, 0, doArtista.has(k) ? cor(ordem(doArtista.get(k))[0][0]) : 0];
+    if (tipo === "tracks") { const [nome, a, al] = d.faixas[k]; return [nome, d.artistas[a], v, 0, 0, cor(al)]; }
+    const [nome, a, ...ficha] = d.discos[k]; return [nome, d.artistas[a], v, ...ficha];
+  });
   return { linhas, total };
 }
 const NOMES = { albums: ["disco", "discos", "ouvidos", "Meu"], artists: ["artista", "artistas", "ouvidos", "Meu"], tracks: ["faixa", "faixas", "ouvidas", "Minha"] };
 const titulo = (tipo, n) => { const [um, muitos, ouvidos, meu] = NOMES[tipo]; return n === 0 ? "Silêncio" : n === 1 ? `${meu} ${um} mais ${ouvidos.slice(0, -1)}` : `${meu}s ${n} ${muitos} mais ${ouvidos}`; };
-/** A mesa vista de cima: tábuas de madeira, o toca-discos e um fone intra-auricular largado ao lado. */
-const MESA = { L: 354, A: 232, x: 14, y: 25, e: .68 };
-const madeira = (() => {
-  let s = 7; const acaso = () => (s = s * 16807 % 2147483647) / 2147483647, tabuas = [[0, 52, 0], [52, 66, .05], [118, 60, .02], [178, 54, .07]];
-  return `<rect width="${MESA.L}" height="${MESA.A}" fill="var(--madeira)"/>` + tabuas.map(([y0, h, tom]) => {
-    const f = acaso() * 6, nx = 40 + acaso() * 280, ny = h * (.3 + .4 * acaso()); let veios = "";
-    for (let t = 1.5 + acaso() * 2; t < h - 1; t += 2.2 + acaso() * 3.6) {
-      // Os veios correm ao longo da tábua e desviam de um nó, sem nunca se cruzar nem sair dela.
-      const borda = Math.sin(Math.PI * t / h), dy = x => borda * (1.7 * Math.sin(x / 58 + f) + .8 * Math.sin(x / 23 + 2 * f)) + Math.sign(t - ny) * borda * 5.5 * Math.exp(-(((x - nx) / 26) ** 2) - Math.abs(t - ny) / 9);
-      veios += `<path d="M${Array.from({ length: 46 }, (_, i) => `${i * 8 - 3} ${(y0 + t + dy(i * 8 - 3)).toFixed(1)}`).join("L")}" stroke-width="${(.35 + acaso() * .75).toFixed(2)}" stroke-opacity="${(.12 + acaso() * .2).toFixed(2)}"/>`;
-    }
-    return `<rect y="${y0}" width="${MESA.L}" height="${h}" fill="#2c1604" fill-opacity="${tom}"/><g fill="none" stroke="#4a2708" stroke-linejoin="round">${veios}</g>${y0 ? `<path d="M0 ${y0 + .4}H${MESA.L}" stroke="#2c1604" stroke-opacity=".5" stroke-width=".9"/><path d="M0 ${y0 + 1.3}H${MESA.L}" stroke="#fff" stroke-opacity=".16" stroke-width=".7"/>` : ""}`;
-  }).join("");
-})();
-const fone = (() => {
-  const fio = d => `<path d="${d}" stroke="#1c0d02" stroke-opacity=".34" stroke-width="3.200" transform="translate(1.300 2)"/><path d="${d}" stroke="#1f1f1d" stroke-width="2.400"/><path d="${d}" stroke="#fff" stroke-opacity=".22" stroke-width=".6" transform="translate(-.4 -.4)"/>`;
-  const capsula = `<path d="M-19 0C-19 -6.500 -14 -8.600 -8 -8V8C-14 8.600 -19 6.500 -19 0Z" fill="#ecece7"/><ellipse cx="-17.300" rx="1" ry="2.700" fill="#6d6d68"/><path d="M-10.500 -8.100C-12 -3 -12 3 -10.500 8.100" fill="none" stroke="#b4b4ad" stroke-width=".8"/><rect x="-8.500" y="-4" width="5" height="8" fill="#8d8d87"/><rect x="-4.500" y="-7.500" width="17" height="15" rx="5" fill="#262624"/><rect x="8.500" y="-6.500" width="5" height="13" rx="2" fill="#b9b9b2"/><path d="M-1 -4.800H6.500" stroke="#fff" stroke-opacity=".35" stroke-width="1.200" stroke-linecap="round"/><rect x="1.200" y="6.500" width="4.600" height="9" rx="1.800" fill="#262624"/>`;
-  const por = (x, y, g) => `<g transform="translate(${x + 1.6} ${y + 2.4}) rotate(${g})" fill="#1c0d02" fill-opacity=".3"><path d="M-19 0C-19 -6.500 -14 -8.600 -8 -8L9 -7.500Q13.500 -7.500 13.500 -3V3Q13.500 7.500 9 7.500L-8 8C-14 8.600 -19 6.500 -19 0Z"/></g><g transform="translate(${x} ${y}) rotate(${g})">${capsula}</g>`;
-  return `<g fill="none" stroke-linecap="round">${fio("M266 183C290 182 336 208 343 182C349 156 286 142 276 166C267 190 318 196 320 160C321 144 303 144 303 130")}${fio("M303 124C303 108 293 106 281 100C265 92 273 73 279.500 63.900")}${fio("M303 124C303 104 317 100 309 77C301 54 328 31 341 46C346 52.500 340 57.500 333.600 64.600")}</g>`
-    + `<rect x="300" y="119" width="6" height="13" rx="2.500" fill="#262624"/><rect x="254.700" y="180.500" width="3" height="5" fill="#b9b9b2"/><rect x="256" y="179" width="13" height="8" rx="2.500" fill="#262624"/>${por(285, 50, 35)}${por(327, 78, -140)}`;
-})();
-const noMovel = corpo => `<g transform="translate(${MESA.x} ${MESA.y}) scale(${MESA.e})">${corpo}</g>`;
-/** Tudo o que fica parado embaixo do selo, com ou sem disco no prato. */
-const mesaPosta = temDisco => madeira + noMovel(`${[[9, 13, .1], [6, 9, .13], [3, 5, .18]].map(([x, y, o]) => `<rect x="${x}" y="${y}" width="354" height="264" rx="16" fill="#1c0d02" fill-opacity="${o}"/>`).join("")}<rect width="354" height="264" rx="16" fill="var(--painel)"/>${pratoVazio}${temDisco ? `<use href="#pvc" transform="translate(132 132) scale(1.08)"/>` : ""}`) + fone;
-const TOCANDO = +anguloDoBraco(.38).toFixed(2), DESCANSO = 5; // ângulos do braço
-const linhaRel = (x, i, tipo, mx) => tipo === "albums" ? lombada([x[1], x[0], x[2], x[3], x[4], x[5]]).replace("<li>", `<li><span class="pos n">${i + 1}</span>`)
-  : `<li style="--x:${100 * x[2] / mx}%"><span class="pos n">${i + 1}</span><span class="um">${esc(x[0])}</span><span class="n">${num(x[2])}</span>${x[1] ? `<small class="um">${esc(x[1])}</small>` : ""}</li>`;
+const CDS = { L: 354, A: 128, r: 62, passo: 57.5 };
+/** Os cinco primeiros como CDs lisos, o primeiro por cima. Sem nenhum, fica só o contorno de um CD. */
+const cds = (xs, chao, branco) => {
+  const em = i => `cx="${CDS.r + i * CDS.passo}" cy="64"`;
+  if (!xs.length) return [CDS.r - 1, 20, 8].map(r => `<circle ${em(0)} r="${r}" fill="none" stroke="#8d8d87" stroke-opacity=".6" stroke-width="1.500"/>`).join("");
+  return xs.slice(0, 5).map((x, i) => { const [a, b] = x[5] || [branco, "#d8d8d1"]; return `<circle ${em(i)} r="64.500" fill="${chao}"/><circle ${em(i)} r="${CDS.r}" fill="${a}"/><circle ${em(i)} r="61.500" fill="none" stroke="#fff" stroke-opacity=".18"/><circle ${em(i)} r="20" fill="${b}"/><circle ${em(i)} r="8" fill="${chao}"/>`; }).reverse().join("");
+};
+const comAno = (x, tipo) => tipo === "albums" && x[3] && !x[0].includes(x[3]) ? `${x[1]}, ${x[3]}` : x[1];
+const linhaRel = (x, i, tipo) => `<li><span class="pos n">${i + 1}</span><span class="um">${esc(x[0])}</span><span class="n">${num(x[2])}</span>${x[1] ? `<small class="um">${esc(comAno(x, tipo))}</small>` : ""}</li>`;
 
-/** A imagem para compartilhar: a mesa em cima e a lista embaixo, sempre no tema claro. */
+/** A imagem para compartilhar: os CDs em cima e a lista embaixo, sempre no tema claro. */
 async function fotografar(r) {
-  const W = 1080, N = r.linhas.length, col = N > 20 ? 2 : 1, porCol = Math.ceil(N / col), a = N <= 5 ? 118 : N <= 10 ? 102 : N <= 20 ? 82 : 78, cena = Math.round(W * MESA.A / MESA.L), topo = cena + 190, H = Math.round(topo + porCol * a + 110);
+  const W = 1080, N = r.linhas.length, col = N > 20 ? 2 : 1, porCol = Math.ceil(N / col), a = N <= 5 ? 118 : N <= 10 ? 102 : N <= 20 ? 82 : 78, cena = Math.round(960 * CDS.A / CDS.L), topo = cena + 270, H = Math.round(topo + porCol * a + 110);
   const tela = document.createElement("canvas"); tela.width = W; tela.height = H; const c = tela.getContext("2d");
   await Promise.all([400, 650].map(p => document.fonts.load(`${p} 40px Schibsted`)));
   const letra = (peso, t) => { c.font = `${peso} ${t}px Schibsted, system-ui, sans-serif`; }, caixa = (x, y, w, h, q, cor) => { c.fillStyle = cor; c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, q) : c.rect(x, y, w, h); c.fill(); };
   const cabe = (t, w) => { if (c.measureText(t).width <= w) return t; let k = t.length; while (k && c.measureText(t.slice(0, k).trimEnd() + "…").width > w) k--; return t.slice(0, k).trimEnd() + "…"; };
   const escreve = (t, x, y, w, cor, lado = "left") => { c.fillStyle = cor; c.textAlign = lado; c.fillText(cabe(t, w), x, y); };
   caixa(0, 0, W, H, 0, "#e3e3df");
-  // A imagem é um arquivo solto: leva junto as cores do tema claro e o molde do disco.
-  const cores = "--painel:#fbfbf9;--tinta:#1a1a18;--prato:#d2d2cc;--vao:#a9a9a2;--metal:#8d8d87;--pvc:#171716;--sulco:#ffffff17;--madeira:#c2976a";
-  const img = new Image(); await new Promise((ok, erro) => { img.onload = ok; img.onerror = erro; img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${cena}" viewBox="0 0 ${MESA.L} ${MESA.A}" style="${cores}"><defs>${$("#pvc").outerHTML}</defs>${mesaPosta(true)}${noMovel(`<g transform="translate(132 132) scale(1.08) rotate(-18)">${selo(r.cores)}</g>${bracoEm(` transform="rotate(${TOCANDO})"`)}`)}</svg>`); });
-  c.drawImage(img, 0, 0, W, cena);
-  letra(650, 60); escreve(r.titulo, 60, cena + 92, W - 120, "#1a1a18"); letra(450, 38); escreve(r.periodo, 60, cena + 146, W - 120, "#55554f");
-  const larg = (W - 120 - (col - 1) * 40) / col, mx = N ? r.linhas[0][2] : 1, pos = col === 2 ? 50 : 66, g = Math.round(a * (a > 100 ? .33 : .37)), p = Math.round(g * .78);
+  const img = new Image(); await new Promise((ok, erro) => { img.onload = ok; img.onerror = erro; img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="960" height="${cena}" viewBox="0 0 ${CDS.L} ${CDS.A}">${cds(r.linhas, "#e3e3df", "#fdfdfb")}</svg>`); });
+  c.drawImage(img, 60, 70, 960, cena);
+  letra(650, 60); escreve(r.titulo, 60, cena + 162, W - 120, "#1a1a18"); letra(450, 38); escreve(r.periodo, 60, cena + 216, W - 120, "#55554f");
+  const larg = (W - 120 - (col - 1) * 40) / col, pos = col === 2 ? 50 : 66, g = Math.round(a * (a > 100 ? .33 : .37)), p = Math.round(g * .78);
   r.linhas.forEach((x, i) => {
-    const X = 60 + Math.floor(i / porCol) * (larg + 40), Y = topo + i % porCol * a, fim = X + larg, vez = col === 2 ? 62 : 104;
-    letra(450, g); escreve(String(i + 1), X, Y + a / 2 + g * .35, pos, "#55554f"); escreve(num(x[2]), fim, Y + a / 2 + g * .35, vez, "#1a1a18", "right");
-    const L = X + pos, larguraTexto = fim - vez - L; let cor = "#1a1a18", T = L;
-    if (r.tipo === "albums") {
-      const [, , , , ehCd, k] = x, f = k ? k[0] : "#fdfdfb"; cor = tintaSobre(f, ...(k ? [k[2], k[1]] : [])); T = L + (ehCd ? 38 : 32);
-      caixa(L, Y + 2, larguraTexto, a - 5, ehCd ? 8 : 4, ehCd ? "#a9a9a2" : f); if (ehCd) caixa(L + 14, Y + 2, larguraTexto - 28, a - 5, 0, f);
-      caixa(L + (ehCd ? 14 : 0), Y + 2, 14, a - 5, 0, k ? k[1] : "#d8d8d1");
-    } else { caixa(X, Y + a - 3, larg, 3, 0, "#bcbcb5"); caixa(X, Y + a - 3, larg * x[2] / mx, 3, 0, "#1a1a18"); }
-    const w = fim - vez - T - (r.tipo === "albums" ? 24 : 0), sub = r.tipo === "albums" && x[3] && !x[0].includes(x[3]) ? `${x[1]}, ${x[3]}` : x[1];
-    letra(650, g); if (!sub) return escreve(x[0], T, Y + a / 2 + g * .35, w, cor);
-    escreve(x[0], T, Y + a / 2 - g * .08, w, cor); letra(450, p); escreve(sub, T, Y + a / 2 + p * 1.12, w, cor);
+    const X = 60 + Math.floor(i / porCol) * (larg + 40), Y = topo + i % porCol * a, fim = X + larg, T = X + pos, meio = Y + a / 2 + g * .35, sub = comAno(x, r.tipo);
+    letra(450, g); escreve(String(i + 1), X, meio, pos, "#55554f"); escreve(num(x[2]), fim, meio, 104, "#1a1a18", "right"); caixa(X, Y + a - 2, larg, 2, 0, "#c6c6bf");
+    const w = fim - c.measureText(num(x[2])).width - 24 - T;
+    letra(650, g); if (!sub) return escreve(x[0], T, meio, w, "#1a1a18");
+    escreve(x[0], T, Y + a / 2 - g * .08, w, "#1a1a18"); letra(450, p); escreve(sub, T, Y + a / 2 + p * 1.12, w, "#55554f");
   });
   letra(450, 28); escreve(r.rodape, 60, H - 48, W - 120, "#55554f");
   return new Promise((ok, erro) => tela.toBlob(b => b ? ok(b) : erro(new Error("imagem vazia")), "image/png"));
 }
 const emTexto = r => `${r.titulo}, ${r.periodo}\n\n${r.linhas.map((x, i) => `${i + 1}. ${x[0]}${x[1] ? `, ${x[1]}` : ""} (${num(x[2])})`).join("\n")}\n\n${r.rodape}`;
 function relatorios() {
-  const ultimo = D.meta.last.slice(0, 10), seta = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`, parado = guarda.ler("parado", false);
+  const ultimo = D.meta.last.slice(0, 10), seta = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
   rel.ate ||= ultimo; rel.de ||= isoDe(nDia(ultimo) - 29);
   const grupo = (nome, ops, rotulo) => seletor(nome, ops, String(rel[nome]), rotulo).replace("data-escolha", "data-rel");
-  $("#tela").innerHTML = `<h1>Relatórios</h1><div class="movel mesa${parado ? " parado" : ""}"><svg viewBox="0 0 ${MESA.L} ${MESA.A}" aria-hidden="true" id="kd">${mesaPosta(false)}</svg><div class="roda"><div class="gira"><svg viewBox="-100 -100 200 200" aria-hidden="true"></svg></div></div>`
-    + `<svg class="cima" viewBox="0 0 ${MESA.L} ${MESA.A}" aria-hidden="true">${noMovel(bracoEm())}</svg><button type="button" class="toca" aria-label="Disco girando" aria-pressed="${!parado}"></button></div><div class="placa titulo"><h2 class="um" id="kt">\u00a0</h2><p class="fraca um" id="kp">\u00a0</p></div>`
+  $("#tela").innerHTML = `<h1>Relatórios</h1><svg class="cds" id="kd" viewBox="0 0 ${CDS.L} ${CDS.A}" aria-hidden="true"></svg><h2 class="um" id="kt">\u00a0</h2>`
     + grupo("tipo", [["albums", "Discos"], ["artists", "Artistas"], ["tracks", "Faixas"]], "O que contar") + grupo("n", [["5", "5"], ["10", "10"], ["20", "20"], ["50", "50"]], "Quantos") + grupo("modo", [["semana", "Semana"], ["mes", "Mês"], ["ano", "Ano"], ["tudo", "Tudo"], ["datas", "Datas"]], "Período")
     + `<div class="quando" id="rq"></div><div class="par"><button type="button" class="bt cheio" id="manda" disabled>Compartilhar</button><button type="button" class="bt" id="copia" disabled>Copiar texto</button></div><div id="rl"><p class="fraca">Abrindo o histórico…</p></div>`
-    + nota("Compartilhar envia uma imagem com o toca-discos e a lista. No prato está o disco mais ouvido do período, com as cores da capa no selo. Toque nele para parar ou voltar a girar.");
+    + nota("Os CDs são os cinco primeiros da lista. As cores lembram a capa de cada disco; artistas e faixas usam as do disco correspondente, e os brancos ainda estão sem cor.");
   const manda = $("#manda"), copia = $("#copia"), q = $("#rq"), teste = new File([""], "a.png", { type: "image/png" }), envia = !!navigator.canShare?.({ files: [teste] });
-  let d = null, r = null, foto = null, espera = 0, posto = false;
+  let d = null, r = null, foto = null, espera = 0;
   if (!envia) manda.textContent = "Baixar imagem";
-  $(".toca").onclick = e => { const p = $(".mesa").classList.toggle("parado"); guarda.por("parado", p); e.currentTarget.setAttribute("aria-pressed", !p); };
   const conta = () => {
     const ps = periodos(rel.modo), [periodo, ini, fim] = ps[rel.k[rel.modo] || 0], ult = nDia(ultimo);
-    $("#kp").textContent = periodo; if (!d) return;
-    const { linhas, total } = contar(d, rel.tipo, ini, fim), xs = linhas.slice(0, rel.n), lider = contar(d, "albums", ini, fim).linhas[0], mx = xs.length ? xs[0][2] : 1;
-    r = { tipo: rel.tipo, linhas: xs, titulo: titulo(rel.tipo, xs.length), periodo, cores: lider?.[5] || semCor, rodape: `${faixas(total)} no período${fim >= ult && ini <= ult ? `, até ${data(ultimo)}` : ""}` };
-    $("#kt").textContent = r.titulo; $(".gira svg").innerHTML = xs.length ? selo(r.cores) : ""; $(".braco").style.transform = `rotate(${xs.length ? TOCANDO : DESCANSO}deg)`;
-    if (posto !== !!xs.length) { posto = !!xs.length; $("#kd").innerHTML = mesaPosta(posto); }
-    $("#rl").innerHTML = xs.length ? `<ol class="${rel.tipo === "albums" ? "pilha" : "linhas medida"} num">${xs.map((x, i) => linhaRel(x, i, rel.tipo, mx)).join("")}</ol><p class="fraca" style="margin-top:14px">${r.rodape}</p>` : `<p class="fraca">Nada tocou neste período.</p>`;
+    if (!d) return;
+    const { linhas: xs, total } = contar(d, rel.tipo, ini, fim, rel.n);
+    r = { tipo: rel.tipo, linhas: xs, titulo: titulo(rel.tipo, xs.length), periodo, rodape: `${faixas(total)} no período${fim >= ult && ini <= ult ? `, até ${data(ultimo)}` : ""}` };
+    $("#kt").textContent = r.titulo; $("#kd").innerHTML = cds(xs, "var(--chao)", "var(--branco)");
+    $("#rl").innerHTML = xs.length ? `<ol class="linhas num">${xs.map((x, i) => linhaRel(x, i, rel.tipo)).join("")}</ol><p class="fraca" style="margin-top:14px">${r.rodape}</p>` : `<p class="fraca">Nada tocou neste período.</p>`;
     manda.disabled = copia.disabled = !xs.length; copia.textContent = "Copiar texto";
     // A imagem fica pronta antes do toque: o celular só deixa compartilhar logo depois dele.
     clearTimeout(espera); foto = null; const deste = r; if (xs.length) espera = setTimeout(() => { if (r === deste) foto = fotografar(deste); }, 250);
