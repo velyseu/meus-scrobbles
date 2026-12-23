@@ -254,4 +254,5 @@ svg text { fill: var(--fraca); font-size: 13px }
   .bt.cheio:not(:disabled):hover { opacity: .86 }
   nav a:hover { color: var(--tinta) }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important } }
+/* Quem desliga as animações do sistema continua vendo os discos girarem: é lento, foi pedido e um toque para. */
+@media (prefers-reduced-motion: reduce) { :not(.gira, .fatias) { transition: none !important; animation: none !important } }

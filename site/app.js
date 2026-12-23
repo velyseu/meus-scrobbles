@@ -24,7 +24,7 @@ const guarda = {
   ler(k, v) { try { return JSON.parse(localStorage.getItem(k)) ?? v; } catch { return v; } },
   por(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sem armazenamento, segue sem lembrar */ } },
 };
-const estado = { periodo: "ult30", tipo: "albums", parte: "tempo", lista: "br500", familia: 0, semana: "", estacao: "", posicao: {} };
+const estado = { periodo: "ult30", tipo: "albums", parte: "tempo", lista: "br500", familia: 0, semana: "", estacao: "", posicao: {}, parado: false };
 const listaGuardada = k => { const v = guarda.ler(k, null); return Array.isArray(v) ? v : null; };
 let guardados = (listaGuardada("guardados") || (listaGuardada("quero") || []).map(a => [a, ""])).filter(g => Array.isArray(g) && typeof g[0] === "string");
 const dispensados = new Set(listaGuardada("dispensados") || []);
@@ -107,7 +107,7 @@ function inicio() {
   let antes = "";
   const marcas = S.map(s => { const m = s[0].slice(0, 7), r = m !== antes && +m.slice(5) % 3 === 1 ? (m.endsWith("01") ? m.slice(0, 4) : M3[+m.slice(5) - 1]) : ""; antes = m; return `<i style="--h:${(3 + 88 * s[1] / mx).toFixed(1)}px"${r ? ` data-m="${r}"` : ""}></i>`; }).join("");
   $("#tela").innerHTML = "<h1>Início</h1>" + (velho >= 2 ? `<p class="aviso" role="status">Estes dados são de ${velho} dias atrás. Se você está com internet, a importação parou.</p>` : parado >= 7 ? `<p class="aviso" role="status">Nada novo há ${parado} dias. Se você ouviu música nesse tempo, confira a conexão com o Spotify.</p>` : "")
-    + `<div class="apar"><div class="movel deck${guarda.ler("parado", false) ? " parado" : ""}" id="deck"><svg viewBox="0 0 354 264" aria-hidden="true">
+    + `<div class="apar"><div class="movel deck${estado.parado ? " parado" : ""}" id="deck"><svg viewBox="0 0 354 264" aria-hidden="true">
       <circle cx="132" cy="132" r="118" fill="var(--prato)"/><circle cx="132" cy="132" r="113.500" fill="none" stroke="var(--metal)" stroke-width="2.200" stroke-dasharray="1.500 5.630"/>
       <g fill="none" stroke="var(--vao)" stroke-opacity=".55"><circle cx="132" cy="132" r="96"/><circle cx="132" cy="132" r="84"/></g><circle cx="132" cy="132" r="3" fill="var(--metal)"/>
       <g id="corpo"></g></svg>
@@ -115,7 +115,7 @@ function inicio() {
       <svg class="cima" viewBox="0 0 354 264" aria-hidden="true">
       <circle cx="316" cy="44" r="19" fill="var(--prato)"/>
       <g transform="translate(316 44)"><g class="braco"><path d="M0 -16V188" stroke="var(--metal)" stroke-width="5" stroke-linecap="round"/><rect x="-7.500" y="-27" width="15" height="17" rx="2" fill="var(--tinta)"/><rect x="-6" y="183" width="12" height="24" rx="2" fill="#d9d9d3" stroke="#6d6d68"/></g><circle r="7" fill="var(--painel)" stroke="var(--metal)" stroke-width="2"/></g>
-      </svg><button type="button" class="toca" aria-label="Disco girando" aria-pressed="${!guarda.ler("parado", false)}"></button></div>
+      </svg><button type="button" class="toca" aria-label="Disco girando" aria-pressed="${!estado.parado}"></button></div>
       <div class="placa"><p class="fraca um" id="q"></p><h2 class="um" id="a"></h2><p class="um" id="d"></p><p class="fraca um" id="c"></p></div>
       <div class="dial"><div class="fita" tabindex="0" role="slider" aria-label="Semana" aria-valuemin="0" aria-valuemax="${U}">${marcas}</div></div>
       <div class="par"><button type="button" class="bt" data-passo="-1">Anterior</button><button type="button" class="bt" data-passo="1">Seguinte</button></div>
@@ -142,7 +142,7 @@ function inicio() {
     volta.disabled = i === 0; vai.disabled = i === U; f.setAttribute("aria-valuenow", i); f.setAttribute("aria-valuetext", `${$("#q").textContent}: ${$("#a").textContent}`);
   };
   const gira = () => { $(".roda").style.transform = `rotate(${(f.scrollLeft - U * 12 - 6) * 2 % 360}deg)`; }; // o dial empurra o disco com a mão
-  $(".toca").onclick = e => { const p = $("#deck").classList.toggle("parado"); guarda.por("parado", p); e.currentTarget.setAttribute("aria-pressed", !p); };
+  $(".toca").onclick = e => { estado.parado = $("#deck").classList.toggle("parado"); e.currentTarget.setAttribute("aria-pressed", !estado.parado); };
   const por = () => { f.scrollLeft = i * 12 + 6; };
   f.onscroll = () => { const k = Math.max(0, Math.min(U, Math.round((f.scrollLeft - 6) / 12))); if (k !== i) { i = k; diz(); } gira(); };
   arrastar(f);
