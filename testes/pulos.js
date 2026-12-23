@@ -33,5 +33,9 @@ const tipo = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
   const p = await (await b.newContext({ viewport: { width: W, height: 844 }, serviceWorkers: 'block' })).newPage(); await p.goto(`http://localhost:${s.address().port}/`); await p.waitForSelector('#deck');
   const [lugares, menor] = await p.evaluate(async () => { const as = $$('nav a'), v = new Set(); for (const a of as) { location.hash = a.hash; await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); v.add(as.map(x => { const q = x.getBoundingClientRect(); return [q.left, q.top].map(n => n.toFixed(1)); }).join()); } return [v.size, Math.min(...as.map(a => a.getBoundingClientRect().width))]; });
   if (lugares > 1 || menor < 44) ruim = 1; console.log('abas', lugares > 1 ? 'ANDAM' : 'paradas,', 'a menor com', Math.round(menor), 'px');
+  // quem anda com o Tab não para atrás da barra de baixo
+  await p.evaluate(() => { location.hash = 'rankings'; }); await p.waitForTimeout(200); let atras = 0;
+  for (let i = 0; i < 30; i++) { await p.keyboard.press('Tab'); atras += await p.evaluate(() => { const e = document.activeElement, q = e.getBoundingClientRect(), n = $('nav').getBoundingClientRect(); return innerWidth < 1000 && !e.closest('nav') && q.bottom > n.top + 1 && q.top < n.bottom ? 1 : 0; }); }
+  if (atras) { ruim = 1; console.log('o foco para atrás da barra', atras, 'vezes'); }
   await b.close(); s.close(); process.exitCode = ruim; console.log(ruim ? 'ALGO SE MEXEU' : `Nada pula em ${W}px.`);
 })();
