@@ -61,9 +61,9 @@ def estante(ss, fichas, quantos=60):
     n, nomes = Counter(), defaultdict(Counter)
     for s in ss:
         if s.al:
-            i = identidade(s.a, s.al)
+            i = identidade(s.da, s.al)
             n[i] += 1
-            nomes[i][s.a, limpo(s.al)] += 1
+            nomes[i][s.da, limpo(s.al)] += 1
     out = []
     for i, k in sorted(n.items(), key=lambda x: (-x[1], x[0]))[:quantos]:
         (a, al), _ = min(nomes[i].items(), key=lambda x: (-x[1], x[0]))
@@ -79,14 +79,14 @@ def diario(ss, fichas):
     nomes = defaultdict(Counter)
     for s in ss:
         if s.al:
-            nomes[identidade(s.a, s.al)][s.a, limpo(s.al)] += 1
+            nomes[identidade(s.da, s.al)][s.da, limpo(s.al)] += 1
     artistas = {a: i for i, a in enumerate(sorted({s.a for s in ss}, key=str))}
     discos, lugar = [], {}
     for i in sorted(nomes):
         (a, al), _ = min(nomes[i].items(), key=lambda x: (-x[1], x[0]))
         lugar[i] = len(discos)
         discos.append([al, artistas[a], *fichas.ficha(a, al)])
-    linha = lambda s: (s.a, s.t, lugar[identidade(s.a, s.al)] if s.al else -1)
+    linha = lambda s: (s.a, s.t, lugar[identidade(s.da, s.al)] if s.al else -1)
     faixas = {x: i for i, x in enumerate(sorted({linha(s) for s in ss}, key=lambda x: (str(x[:2]), x[2])))}
     inicio, dias = ss[0].dia, defaultdict(list)
     for s in ss:
@@ -97,8 +97,8 @@ def diario(ss, fichas):
 
 def disco_da_semana(xs, artista, fichas):
     """O disco mais tocado do artista da semana: [disco, ano, cd, cores]."""
-    n = Counter(limpo(s.al) for s in xs if s.a == artista and s.al)
+    n = Counter((limpo(s.al), s.da) for s in xs if s.a == artista and s.al)
     if not n:
         return 0
-    al = min(n, key=lambda x: (-n[x], x))
-    return [al, *fichas.ficha(artista, al)]
+    al, dono = min(n, key=lambda x: (-n[x], x))
+    return [al, *fichas.ficha(dono, al)]

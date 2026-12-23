@@ -306,8 +306,29 @@ class Arrumar(unittest.TestCase):
 
     def test_discos_e_faixas_ficam_com_o_nome_mais_ouvido(self):
         L = [(1, "Yes", "90125", "Leave It"), (2, "Yes", "90125", "leave it - 2004 Remaster"), (3, "Yes", "90125 (Deluxe Version)", "Leave It"), (4, "Yes", "", "Solta"), (5, "Outro", "90125", "leave it")]
-        self.assertEqual(arrumar.uma_edicao(L), [(1, "Yes", "90125", "Leave It", "90125"), (2, "Yes", "90125", "Leave It", "90125"), (3, "Yes", "90125", "Leave It", "90125 (Deluxe Version)"),
-                                                 (4, "Yes", "", "Solta", ""), (5, "Outro", "90125", "leave it", "90125")])
+        self.assertEqual(arrumar.uma_edicao(L), [(1, "Yes", "90125", "Leave It", "90125", "Yes"), (2, "Yes", "90125", "Leave It", "90125", "Yes"), (3, "Yes", "90125", "Leave It", "90125 (Deluxe Version)", "Yes"),
+                                                 (4, "Yes", "", "Solta", "", "Yes"), (5, "Outro", "90125", "leave it", "90125", "Outro")])
+
+    def test_disco_de_dois_artistas_e_um_so(self):
+        esquina = [("Milton Nascimento", "Clube Da Esquina", "Tudo Que Você Podia Ser"), ("Milton Nascimento", "Clube Da Esquina", "Cais"), ("Lô Borges", "Clube da Esquina", "O Trem Azul"),
+                   ("Milton Nascimento", "Clube Da Esquina", "Saídas E Bandeiras N. 1"), ("Milton Nascimento", "Clube Da Esquina", "Nuvem Cigana")]
+        substance = [("Joy Division", "Substance", "Warsaw"), ("Joy Division", "Substance", "Digital"), ("New Order", "Substance", "Ceremony"), ("New Order", "Substance", "Temptation")]
+        L = arrumar.arrumar([(1709290800 + 200 * i, *x) for i, x in enumerate(esquina + substance)])
+        self.assertEqual({(x[1], x[2], x[5]) for x in L}, {("Milton Nascimento", "Clube Da Esquina", "Milton Nascimento"), ("Lô Borges", "Clube Da Esquina", "Milton Nascimento"),
+                                                           ("Joy Division", "Substance", "Joy Division"), ("New Order", "Substance", "New Order")})  # vizinhos não são o mesmo disco
+        D = c.calcular(L, MAPA, datetime(2024, 3, 2, tzinfo=c.FUSO), discos=[["Milton Nascimento", "Clube Da Esquina", 1972, "#111111 #222222 #333333"]])
+        self.assertEqual(D["years"]["all"]["albums"], [["Milton Nascimento", "Clube Da Esquina", 5, 1972, 0, ["#111111", "#222222", "#333333"]], ["Joy Division", "Substance", 2, 0, 0, 0], ["New Order", "Substance", 2, 0, 0, 0]])
+        self.assertEqual(dict(D["years"]["all"]["artists"]), {"Milton Nascimento": 4, "Lô Borges": 1, "Joy Division": 2, "New Order": 2})  # cada um com as suas faixas
+        self.assertEqual((D["meta"]["albums"], D["fullAlb"]["top"]), (3, [["Milton Nascimento", "Clube Da Esquina", 1]]))
+        d = D["diario"]
+        self.assertEqual({(d["artistas"][a], d["discos"][al][0]) for _, a, al in d["faixas"] if d["artistas"][d["discos"][al][1]] == "Milton Nascimento"}, {("Milton Nascimento", "Clube Da Esquina"), ("Lô Borges", "Clube Da Esquina")})
+        so_lo = [s for s in c.preparar(L, MAPA) if s.a == "Lô Borges"]
+        self.assertEqual(discos.disco_da_semana(so_lo, "Lô Borges", discos.Fichas([["Milton Nascimento", "Clube Da Esquina", 1972, ""]])), ["Clube Da Esquina", 1972, 0, 0])
+
+    def test_faixa_de_banda_volta_para_a_banda(self):
+        L = [(1, "Andrew Latimer", "Breathless", "Echoes"), (2, "Richard Sinclair", "Breathless (2023 Remastered & Expanded Edition)", "Down On The Farm"), (3, "Richard Sinclair", "Caravan Of Dreams", "Only The Brave"), (4, "Andrew Latimer", "", "x")]
+        self.assertEqual([x[1] for x in arrumar.da_banda(L)], ["Camel", "Camel", "Richard Sinclair", "Andrew Latimer"])
+        self.assertEqual({x[5] for x in arrumar.arrumar([(1, "Marieta Severo", "Chico Buarque", "O Meu Amor"), (9999, "Chico Buarque", "Chico Buarque", "Cálice")])}, {"Chico Buarque"})
 
     def test_faixa_nao_pode_estar_em_dois_anos(self):
         for disco, anos in arrumar.HOMONIMOS.items():

@@ -2,7 +2,7 @@
 
 Guarda o que eu ouço no Spotify e calcula as estatísticas do app.
 
-- `scripts/arrumar.py` conserta, só na hora das contas, o que o Last.fm registrou torto: faixas marcadas em dobro, artistas com duas grafias, discos homônimos e nomes de edição. As várias edições de um disco e as versões remasterizadas de uma gravação contam juntas. O CSV fica como veio.
+- `scripts/arrumar.py` conserta, só na hora das contas, o que o Last.fm registrou torto: faixas marcadas em dobro, artistas com duas grafias, discos homônimos e nomes de edição. As várias edições de um disco e as versões remasterizadas de uma gravação contam juntas. Um disco que o Spotify divide entre dois artistas, como o *Clube da Esquina*, volta a ser um só, e as faixas creditadas a um músico em vez da banda voltam para a banda. O CSV fica como veio.
 - `scripts/spotify.py` busca as últimas faixas a cada hora e guarda em `dados/scrobbles.csv`.
 - `scripts/calcular.py` gera `site/dados.json`, que o app lê. Não vai para o git: é refeito a cada rodada.
 - `site/` é o app, publicado no GitHub Pages a cada importação. Funciona sem internet depois de aberto uma vez. O código está em três arquivos: `comum.js` tem o que todas as telas usam, `disco.js` tem o disco, o encarte, a busca e a cera, e `telas.js` tem as telas.

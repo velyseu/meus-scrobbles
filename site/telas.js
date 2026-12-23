@@ -44,7 +44,7 @@ function inicio() {
   const prensar = (artista, [nome, , ehCd, cores], ano) => {
     const al = diario && !ehCd ? indice(diario).disco.get(id(artista, nome)) : undefined, tem = al !== undefined;
     $("#corpo").innerHTML = `<g transform="translate(132 132) scale(${ehCd ? .76 : 1.08})"><use href="#${ehCd ? "prata" : "pvc"}"/>${tem ? sulcosDe(pesosPorSemana(diario, al, ano)) : ""}</g>`;
-    $(".gira svg").innerHTML = ehCd ? `<g transform="scale(${.76 / 1.08})">${impressao(cores)}</g>` : selo(cores) + (tem ? ceraDe(diario, artista, nome, al) : "");
+    $(".gira svg").innerHTML = ehCd ? `<g transform="scale(${.76 / 1.08})">${impressao(cores)}</g>` : selo(cores) + (tem ? ceraDe(diario, al) : "");
   };
   const diz = () => {
     const [segunda, total, top, d] = S[i], [t] = top, ano = segunda.slice(0, 4), chave = d ? `${ano} ${id(t[0], d[0])}` : "";
@@ -491,7 +491,7 @@ function contracapa() {
       ["A espiral", "A agulha começa na borda, em janeiro, e cada volta é um ano. Quanto mais comprido o risco, mais faixas naquela semana. O selo tem as cores do disco mais ouvido do ano. Um toque no nome de um artista acende só os riscos dele."],
       ["Os relatórios", "Os CDs são os cinco primeiros da lista. No relatório de um ano, cada risco do meio vinil é um dia, de janeiro, à esquerda, a dezembro, com a cor do disco que mais tocou nele."],
       ...(larga() ? [["No computador", "As teclas de 1 a 6 trocam de tela, e as setas passam as semanas no Início. Na espiral e no relógio, um clique prende o que está debaixo do mouse."]] : []),
-      ["O que entra na conta", `Edições do mesmo disco e versões remasterizadas da mesma gravação contam juntas.${M.dobras ? ` O Last.fm marcou ${num(M.dobras)} faixas em dobro, quase todas em 2023 e no começo de 2024, e cada uma conta uma vez só.` : ""}${M.noise ? ` As ${num(M.noise)} faixas de chuva e ruído para concentração ficam fora dos rankings.` : ""} Gênero, década e país foram anotados artista por artista e cobrem ${num(M.coverage, 0)}% das faixas.`],
+      ["O que entra na conta", `Edições do mesmo disco e versões remasterizadas da mesma gravação contam juntas, e um disco de dois artistas, como o Clube da Esquina, é um disco só.${M.dobras ? ` O Last.fm marcou ${num(M.dobras)} faixas em dobro, quase todas em 2023 e no começo de 2024, e cada uma conta uma vez só.` : ""}${M.noise ? ` As ${num(M.noise)} faixas de chuva e ruído para concentração ficam fora dos rankings.` : ""} Gênero, década e país foram anotados artista por artista e cobrem ${num(M.coverage, 0)}% das faixas.`],
       ["Quem recomenda", `Gente: revistas, blogs, canais e listas de críticos. O app só conta as citações e leva ao texto. As fontes lidas todo dia são ${enumera(D.banca.fontes.map(esc))}.`],
       ["Créditos", `Histórico do Last.fm até 2026 e, desde então, do Spotify. Letra Schibsted Grotesk. O rosto do ícone é o Rei Carmesim, que Barry Godber pintou em 1969 para a parte de dentro da capa de In the Court of the Crimson King. Os recados na cera dos Smiths, do Clash e do Led Zeppelin são os das prensagens originais; <a href="https://www.thevinylfactory.com/features/secret-history-messages-etched-runout-groove" target="_blank" rel="noopener">a Vinyl Factory conta a história desse costume</a>.`]].map(([t, p]) => `<section><h3>${t}</h3><p>${p}</p></section>`).join("") + "</div>";
 }

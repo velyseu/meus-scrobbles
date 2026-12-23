@@ -29,8 +29,8 @@ TURNOS = [("Madrugada", "0h às 6h", 0), ("Manhã", "6h às 12h", 6),
 
 
 class S:
-    """Um scrobble, já com data local e gênero. `ed` é a edição do disco `al` que tocou."""
-    __slots__ = ("uts", "a", "al", "t", "ed", "dt", "dia", "mes", "ano", "h", "wd", "g", "m", "ruido")
+    """Um scrobble, já com data local e gênero. `ed` é a edição do disco `al` que tocou, e `da`, o dono do disco."""
+    __slots__ = ("uts", "a", "al", "t", "ed", "da", "dt", "dia", "mes", "ano", "h", "wd", "g", "m", "ruido")
 
 
 def r1(x, d=1):
@@ -41,9 +41,9 @@ def preparar(linhas, mapa):
     fam = {k: v["familia"] for k, v in mapa["generos"].items()}
     art = {k.casefold(): v for k, v in mapa["artistas"].items()}
     out = []
-    for uts, a, al, t, *edicao in linhas:
+    for uts, a, al, t, *disco in linhas:
         s = S()
-        s.uts, s.a, s.al, s.t, s.ed = uts, a, al, t, *(edicao or [al])
+        s.uts, s.a, s.al, s.t, s.ed, s.da = uts, a, al, t, *(disco or (al, a))
         s.dt = datetime.fromtimestamp(uts, FUSO)
         s.dia = s.dt.date()
         s.mes, s.ano, s.h, s.wd = s.dia.isoformat()[:7], str(s.dia.year), s.dt.hour, s.dia.weekday()
@@ -182,8 +182,9 @@ def albuns_inteiros(ss):
     conhecidas, por_dia = defaultdict(set), defaultdict(set)
     for s in ss:
         if s.al:
-            conhecidas[s.a, s.ed].add(s.t)
-            por_dia[s.a, s.al, s.ed, s.dia].add(s.t)
+            ed = s.ed.casefold()  # o mesmo disco vem escrito "Da Esquina" com um artista e "da Esquina" com outro
+            conhecidas[s.da, ed].add(s.t)
+            por_dia[s.da, s.al, ed, s.dia].add(s.t)
     c = Counter((a, al) for (a, al, ed, _), ts in por_dia.items()
                 if len(conhecidas[a, ed]) >= 5 and len(ts) >= 0.8 * len(conhecidas[a, ed]))
     return {"total": sum(c.values()), "distinct": len(c), "top": [[*k, n] for k, n in top(c.elements(), 12)]}
@@ -227,7 +228,7 @@ def calcular(linhas, mapa, agora=None, listas=(), imprensa=None, discos=(), dobr
     D["meta"] = {"n": len(todos), "first": todos[0].dt.strftime("%Y-%m-%d %H:%M:%S"),
                  "last": todos[-1].dt.strftime("%Y-%m-%d %H:%M:%S"), "span": (od[-1] - od[0]).days + 1,
                  "activeDays": len(dias), "artists": len({s.a for s in todos}),
-                 "albums": len({(s.a, s.al) for s in todos if s.al}), "tracks": len({(s.a, s.t) for s in todos}),
+                 "albums": len({(s.da, s.al) for s in todos if s.al}), "tracks": len({(s.a, s.t) for s in todos}),
                  "hours": round(len(todos) * MIN_POR_FAIXA / 60), "tagged": len({s.a for s in todos if s.g}),
                  "coverage": r1(100 * sum(total[a] for a in marcados) / n),
                  "noise": len(todos) - n, "dobras": dobras}

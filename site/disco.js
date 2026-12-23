@@ -79,10 +79,12 @@ async function abrirEncarte(tipo, artista, nome) {
   const achado = achar(d, tipo, artista, nome); if (!achado) return encarteVazio("Este nome ainda não está no histórico guardado aqui. Com internet, ele aparece na próxima vez que o app abrir.");
   const [ehDisco, k] = achado, q = indice(d), F = ficha(d, ehDisco, k), capa = ehDisco ? k : F.discos[0]?.[0] ?? -1; // o artista vem com o disco dele que mais tocou
   const [titulo, qa, ano, ehCd, cores] = capa >= 0 ? d.discos[capa] : ["", k, 0, 0, 0], quem = d.artistas[ehDisco ? qa : k], deVinil = capa >= 0 && !ehCd;
-  const link = (tipo, nome) => `<button type="button" class="link"${abre(tipo, quem, nome)}>${esc(nome || quem)}</button>`;
+  const link = (tipo, nome, a = quem) => `<button type="button" class="link"${abre(tipo, a, nome)}>${esc(nome || a)}</button>`;
+  const outros = new Map; if (ehDisco) for (const [f, n] of F.faixas) if (d.faixas[f][1] !== qa) soma(outros, d.faixas[f][1], n);
+  const com = emOrdem(outros).filter(([, n]) => n >= F.n / 10).map(([a]) => link("artista", "", d.artistas[a])); // um disco pode ser de mais de um artista
   const discos = () => pontilhado(F.discos.map(([al, n]) => { const [t, , y, cdq, c] = d.discos[al]; return [comAno(t, y), num(n), abre("disco", quem, t), disquinho(cdq, c)]; }), 6);
-  porEncarte(discoVivo(ehCd, cores, deVinil ? sulcosDe(pesosPorMes(d, capa)) : "", deVinil ? ceraDe(d, quem, titulo, capa) : ""),
-    `<h2 id="et">${esc(ehDisco ? titulo : quem)}</h2><p class="de">${ehDisco ? link("artista") + (ano && !titulo.includes(ano) ? `, ${ano}` : "") : capa >= 0 ? `Girando, ${link("disco", titulo)}` : ""}</p>`
+  porEncarte(discoVivo(ehCd, cores, deVinil ? sulcosDe(pesosPorMes(d, capa)) : "", deVinil ? ceraDe(d, capa) : ""),
+    `<h2 id="et">${esc(ehDisco ? titulo : quem)}</h2><p class="de">${ehDisco ? link("artista") + (com.length ? ` com ${enumera(com)}` : "") + (ano && !titulo.includes(ano) ? `, ${ano}` : "") : capa >= 0 ? `Girando, ${link("disco", titulo)}` : ""}</p>`
     + `<p class="prosa">${prosa(d, F, ehDisco, (ehDisco ? q.lugarD : q.lugarA).get(k))}</p>${barrasDoMes(F.meses)}${!ehDisco && F.discos.length ? `<h3>Discos</h3>${discos()}` : ""}`
     + `<h3>${ehDisco ? "O que mais tocou" : "Faixas"}</h3>${pontilhado(F.faixas.map(([f, n]) => [d.faixas[f][0], num(n)]), ehDisco ? 12 : 8)}`
     + `<div class="par"><a class="bt cheio" target="_blank" rel="noopener" href="${spotify(quem, ehDisco ? titulo : "")}">Ouvir</a><button type="button" class="bt" data-acende="${esc(quem)}">Ver na história</button></div>`, ehCd);
@@ -126,16 +128,17 @@ function riscar(texto, centro) {
 const CERA = [["The Smiths", "The Queen Is Dead", ["Fear of Manchester", "Them was rotten days"], "Na prensagem inglesa de 1986"], ["The Smiths", "Hatful of Hollow", ["The impotence of Ernest", "Ian (Eire)"], "Na prensagem inglesa de 1984"], ["The Smiths", "Strangeways, Here We Come", ["Guy Fawkes was a genius"], "Na prensagem inglesa de 1987"],
   ["The Smiths", "Meat Is Murder", ["Illness as art", "Doing the Wythenshawe waltz"], "Na prensagem inglesa de 1985"], ["The Clash", "London Calling", ["Tear", "down", "the", "walls"], "Uma em cada lado do disco duplo"], ["Led Zeppelin", "Led Zeppelin III", ["Do what thou wilt", "So mote it be"], "Nas primeiras prensagens"]];
 const recados = () => guarda.ler("recados", {}) || {};
+const donoDe = (d, al) => [d.artistas[d.discos[al][1]], d.discos[al][0]];
 /** O que riscar: o recado do dono; sem ele, o da prensagem; sem os dois, quando o disco chegou e com que faixa. */
-function textosDaCera(d, artista, nome, al) {
-  const meu = recados()[id(artista, nome)], real = CERA.find(c => plano(id(c[0], c[1])) === plano(id(artista, nome))), [dia, f] = indice(d).chegou.get(al), [y, m, x] = isoDe(dia + d.zero).split("-");
+function textosDaCera(d, al) {
+  const este = id(...donoDe(d, al)), meu = recados()[este], real = CERA.find(c => plano(id(c[0], c[1])) === plano(este)), [dia, f] = indice(d).chegou.get(al), [y, m, x] = isoDe(dia + d.zero).split("-");
   const chegada = dia <= COMECO ? "Desde o começo" : `Desde ${+x}.${+m}.${y}`, com = d.faixas[f][0], fim = com.lastIndexOf(" ", 30);
   if (meu) return { textos: [meu, chegada], nota: "Recado seu, só neste aparelho" };
   if (real) return { textos: real[2], nota: real[3] };
   return { textos: [chegada, com.length > 30 ? com.slice(0, fim > 0 ? fim : 30) : com], nota: "O dia da chegada e a primeira faixa" };
 }
-function ceraDe(d, artista, nome, al, nova) {
-  const { textos } = textosDaCera(d, artista, nome, al), t = textos.map((x, i) => riscar(x, i * 360 / textos.length)).join("");
+function ceraDe(d, al, nova) {
+  const { textos } = textosDaCera(d, al), t = textos.map((x, i) => riscar(x, i * 360 / textos.length)).join("");
   return `<g class="cera${nova ? " nova" : ""}"><g class="sombra">${t}</g>${t}</g>`;
 }
 /** Anéis no vinil, da borda ao selo: cada um é um pedaço de tempo [raio, vezes, largura], mais claro quanto mais o disco tocou nele. */
@@ -157,12 +160,12 @@ function lupa(deck, artista, nome, cores, { nota, fim }) {
   let ang = calmo() ? NO_ALTO : inicial, vai = 1, k = 0, preso = null, desceu, andou = false, embalo = 0, ultimo = performance.now(), d = null, al;
   for (const [n, v] of Object.entries({ class: "lupa", viewBox: TUDO.join(" "), role: "button", tabindex: 0, "aria-label": "Disco de perto. As setas giram, Enter volta." })) svg.setAttribute(n, v);
   svg.innerHTML = `<rect width="354" height="264" fill="var(--fundo)"/><circle cx="132" cy="132" r="118" fill="var(--prato)"/><circle cx="132" cy="132" r="113.5" fill="none" stroke="var(--metal)" stroke-width="2.2" stroke-dasharray="1.5 5.63"/>${$("#corpo", deck).innerHTML}<g transform="translate(132 132) scale(1.08)"><g class="volta"></g></g>`;
-  const volta = $(".volta", svg), por = nova => { volta.innerHTML = selo(cores) + (d ? ceraDe(d, artista, nome, al, nova) : ""); nota(d ? textosDaCera(d, artista, nome, al).nota : ""); };
+  const volta = $(".volta", svg), por = nova => { volta.innerHTML = selo(cores) + (d ? ceraDe(d, al, nova) : ""); nota(d ? textosDaCera(d, al).nota : ""); };
   deck.append(svg); deck.classList.add("perto"); svg.focus({ preventScroll: true }); por();
   abrirDiario().then(x => {
     al = indice(x).disco.get(id(artista, nome)); if (al === undefined || !svg.isConnected) return; d = x; por();
     deck.insertAdjacentHTML("beforeend", `<button type="button" class="bt risca">Riscar um recado</button>`);
-    const risca = $(".risca", deck); risca.onclick = () => escreverRecado(artista, nome, () => { if (svg.isConnected) { ang = NO_ALTO; por(true); } });
+    const risca = $(".risca", deck); risca.onclick = () => escreverRecado(...donoDe(d, al), () => { if (svg.isConnected) { ang = NO_ALTO; por(true); } });
     risca.onkeydown = e => { if (e.key === "Escape") sair(); };
   }).catch(() => nota(SEM_DIARIO));
   const suave = x => x < .5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2;

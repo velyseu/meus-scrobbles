@@ -72,8 +72,8 @@ class Acervo:
         for s in ss:
             for a in chaves_artista(s.a):
                 self.artistas[a] += 1
-                if s.al:
-                    faixas[a, s.al].add(chave_disco(PARTE.sub(r" \1 \2", s.t)))
+            for a in {*chaves_artista(s.a), *chaves_artista(s.da)} if s.al else ():
+                faixas[a, s.al].add(chave_disco(PARTE.sub(r" \1 \2", s.t)))
         self.por_artista = defaultdict(list)
         for (a, al), ts in faixas.items():
             self.por_artista[a].append((chave_disco(al), formas(al, a), ts))
