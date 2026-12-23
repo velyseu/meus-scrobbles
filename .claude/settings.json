@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"$CLAUDE_PROJECT_DIR/.claude/trava.py\"; [ ! -f \"$f\" ] || python3 \"$f\"",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}

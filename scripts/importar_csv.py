@@ -21,6 +21,7 @@ def main(caminho):
     gravar_scrobbles(base + depois)
     gravar_texto(FONTES, json.dumps({"lastfm_ate": fim}) + "\n")
     print(f"{len(base)} scrobbles do CSV e {len(depois)} do Spotify depois dele.")
+    print('Ao enviar, ponha "Troca do histórico" na mensagem do commit: sem isso, scripts/vigia.py desfaz a troca.')
 
 
 if __name__ == "__main__":

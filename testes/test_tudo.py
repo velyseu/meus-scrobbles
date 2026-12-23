@@ -18,6 +18,10 @@ import curadoria as cu
 import imprensa as im
 import manutencao as mn
 import spotify as sp
+import vigia
+
+sys.path.insert(0, str(RAIZ / ".claude"))
+import trava
 
 MAPA = {"familias": {"prog": "Progressivo", "mpb": "MPB", "other": "Outros"},
         "generos": {"pr": {"nome": "Rock progressivo", "familia": "prog"}, "sa": {"nome": "Samba", "familia": "mpb"},
@@ -332,12 +336,46 @@ class Manutencao(unittest.TestCase):
         self.assertEqual(mn.faltam(ss, mapa, F, sem, self.HOJE), ([], []))
         self.assertEqual(len(mn.faltam(ss, mapa, F, sem, date(2027, 6, 30))[1]), 1)
 
+    def confere(self, r, artistas=("A", "B", "C", "D"), ds=(("Velho", "Um"), ("Velho", "Dois"))):
+        """Erros de `r`, com "Velho" gravando desde 1970 e "Um" sabidamente de 1974."""
+        f = discos.Fichas([["Velho", "Um", 1974, ""]], mapa={"Velho": 1970})
+        return mn.conferir(r, MAPA, self.HOJE, [(a, 5, ["Faixa"]) for a in artistas], [(*d, 9, "") for d in ds], f)
+
     def test_recusa_resposta_malfeita(self):
-        g, bom = next(iter(MAPA["generos"])), "#112233 #445566 #778899"
-        ruim = {"artistas": {"A": ["xx", "1970", "Brasil"], "B": [g, "1975", "Brasil"], "C": [g, "1970", "Marte"], "D": [g]},
-                "discos": [["A", "B", "1970", bom], ["A", "B", 2999, bom], ["A", "B", 1970, "azul"], ["A", "B"]]}
-        self.assertEqual(len(mn.conferir(ruim, MAPA, self.HOJE)), 8)
-        self.assertEqual(mn.conferir({"artistas": {"A": [g, "1970", "Brasil"], "B": None}, "discos": [["A", "B", 1970, bom], ["A", "C", 1970, ""]]}, MAPA, self.HOJE), [])
+        bom, cor = ["pr", "1970", "Brasil"], "#112233 #445566 #778899"
+        um, dois = ["Velho", "Um", 1974, cor], ["Velho", "Dois", 1980, ""]
+        todos = {"A": bom, "B": None, "C": bom, "D": None}
+        self.assertEqual(self.confere({"artistas": todos, "discos": [um, dois]}), [])
+        self.assertEqual(self.confere({"artistas": todos, "discos": [um], "discos_desconhecidos": [["Velho", "Dois"]]}), [])
+        ruins = {"A": ["xx", "1970", "Brasil"], "B": ["pr", "1975", "Brasil"], "C": ["pr", "1970", "Marte"], "D": ["pr"]}
+        self.assertEqual(len(self.confere({"artistas": ruins, "discos": [um, dois]})), 4)
+        for d, erro in ((["Velho", "Dois", "1980", cor], "inválido"), (["Velho", "Dois", 2999, cor], "inválido"), (["Velho", "Dois", 1980, "azul"], "formato"),
+                        (["Velho", "Dois", 1969, ""], "antes de o artista"), (["Velho", "Dois", 1980, "#111111 #111111 #111111"], "iguais")):
+            e = self.confere({"artistas": todos, "discos": [um, d]})
+            self.assertTrue(len(e) == 1 and erro in e[0], e)
+        self.assertIn("já é conhecido, 1974", self.confere({"artistas": todos, "discos": [["Velho", "Um", 1975, cor], dois]})[0])
+
+    def test_so_aceita_o_que_foi_perguntado(self):
+        ds = [["Velho", "Um", 1974, ""], ["Velho", "Dois", 1980, ""]]
+        e = self.confere({"artistas": {"A": ["pr", "1970", "Brasil"], "Beatles": ["pr", "1960", "Reino Unido"]}, "discos": [*ds, ds[0], ["Velho", "Três", 1980, ""]]}, ("A", "B"))
+        self.assertEqual(sorted(x.split(": ")[1].split(" (")[0] for x in e), ["aparece duas vezes", "ficou sem resposta", "não está na lista de artistas pendentes", "não está na lista de discos pendentes"])
+        self.assertEqual(len(self.confere({"artistas": {}, "discos": []})), 6)
+        self.assertEqual(len(self.confere({"outra": 1})), 1)
+        self.assertEqual(len(self.confere([])), 1)
+
+    def test_ruido_precisa_parecer_ruido(self):
+        e = self.confere({"artistas": {"Legião Urbana": ["no"], "Brown Noise Lab": ["no"]}}, ("Legião Urbana", "Brown Noise Lab"), ())
+        self.assertEqual(len(e), 1)
+        self.assertIn("Legião Urbana", e[0])
+
+    def test_avisa_se_o_github_parou(self):
+        t = lambda h: datetime.fromisoformat(f"2026-12-28T{h:02d}:00+00:00")
+        r = lambda *cs: [(t(20 - 2 * i), x, "https://x") for i, x in enumerate(cs)]
+        self.assertEqual(mn.saude_do_github(r("success", "failure", "failure"), t(21)), [])
+        self.assertEqual(mn.saude_do_github(r("failure", "success"), t(21)), [])
+        self.assertIn("falharam", mn.saude_do_github(r("failure", "failure", "success"), t(21))[0])
+        self.assertIn("não roda nada", mn.saude_do_github([(t(1), "success", "")], t(21))[0])
+        self.assertEqual(len(mn.saude_do_github([], t(21))), 1)
 
     def test_preenche_sem_trocar_o_que_existe(self):
         mapa, sem, g = self.mapa(), {}, next(iter(MAPA["generos"]))
@@ -357,6 +395,80 @@ class Manutencao(unittest.TestCase):
         self.assertIn("não roda desde 20/12/2026", mn.saude(date(2026, 12, 20), "20/12/2026", ok, self.HOJE)[0])
         self.assertIn("nenhuma faixa chega", mn.saude(date(2026, 12, 20), "28/12/2026", ok, self.HOJE)[0])
         self.assertEqual(len(mn.saude(date(2026, 12, 27), "28/12/2026", {"lido": "2026-12-20T00:00+00:00", "falhas": ["Revista"]}, self.HOJE)), 2)
+
+
+class Trava(unittest.TestCase):
+    def test_so_passa_o_necessario(self):
+        b = lambda c: trava.pode("Bash", {"command": c})
+        for c_ in ("python3 scripts/manutencao.py", "python3 scripts/manutencao.py enviar", "cd /home/user/meus-scrobbles && python3 scripts/manutencao.py enviar 2>&1"):
+            self.assertTrue(b(c_), c_)
+        for c_ in ("git push origin main", "python3 scripts/manutencao.py; git push", "python3 scripts/manutencao.py enviar && rm -rf site", "python3 scripts/manutencao.py preencher x",
+                   "cd /home/user/meus-scrobbles && sed -i s/a/b/ site/app.js", "python3 scripts/manutencao.py $(git push)", "python3 scripts/manutencao.py\ngit push", "curl https://x", ""):
+            self.assertFalse(b(c_), c_)
+        self.assertFalse(trava.pode("Bash", {"command": "python3 scripts/manutencao.py", "_host": "pc"}))
+        self.assertTrue(trava.pode("Write", {"file_path": "/tmp/respostas.json"}))
+        for f in ("site/app.js", "dados/generos.json", ".claude/trava.py", ".claude/settings.json"):
+            self.assertFalse(trava.pode("Write", {"file_path": str(RAIZ / f)}) or trava.pode("Edit", {"file_path": str(RAIZ / f)}), f)
+        self.assertFalse(trava.pode("Write", {"file_path": "/tmp/../etc/respostas.json"}))
+        self.assertFalse(trava.pode("Read", {"file_path": str(RAIZ / "dados" / "spotify-token.enc")}))
+        self.assertTrue(trava.pode("Read", {"file_path": str(RAIZ / "scripts" / "manutencao.py")}))
+        for f in ("Agent", "WebFetch", "Skill", "NotebookEdit", "mcp__claude-code-remote__create_trigger", "mcp__Gmail__send_message", "AskUserQuestion", "FerramentaNova"):
+            self.assertFalse(trava.pode(f, {}), f)
+
+    def test_so_trava_a_rotina(self):
+        u = lambda texto: json.dumps({"type": "user", "message": {"content": texto}})
+        ia = json.dumps({"type": "assistant", "message": {"content": []}})
+        with TemporaryDirectory() as d:
+            f = Path(d) / "t.jsonl"
+            for linhas, esperado in (([u("MODO TRAVADO. Faça a manutenção.")], True), ([u([{"type": "text", "text": "MODO TRAVADO"}]), ia], True),
+                                     (["lixo", u("oi"), ia, u("o que é MODO TRAVADO?")], False), ([], False)):
+                f.write_text("\n".join(linhas), encoding="utf-8")
+                self.assertEqual(trava.travada(f), esperado)
+
+
+class Vigia(unittest.TestCase):
+    G = {"familias": {"prog": "P"}, "generos": {"pr": {"nome": "R", "familia": "prog"}}, "artistas": {"A": {"g": "pr"}}}
+    D = [["A", "Um", 1970, "#1 #2 #3"], ["A", "Dois", 1971, ""]]
+
+    def setUp(self):
+        self.tmp = TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.d = Path(self.tmp.name)
+        vigia.git("init", "-q", onde=self.d)
+        for k, v in (("user.name", "x"), ("user.email", "x@x"), ("commit.gpgsign", "false")):
+            vigia.git("config", k, v, onde=self.d)
+        self.envia("começo", {"scripts/vigia.py": "", vigia.GENEROS: self.G, vigia.DISCOS: self.D, vigia.HISTORICO: "uts\n1,a\n2,b\n"})
+
+    def envia(self, titulo, arquivos):
+        for f, x in arquivos.items():
+            (self.d / f).parent.mkdir(parents=True, exist_ok=True)
+            (self.d / f).write_text(x if isinstance(x, str) else json.dumps(x), encoding="utf-8")
+        vigia.git("add", "-A", onde=self.d)
+        vigia.git("commit", "-q", "-m", titulo, onde=self.d)
+
+    def erros(self):
+        return [e for _, _, es in vigia.ruins(self.d) for e in es]
+
+    def test_rotina_que_so_completa_passa(self):
+        self.envia("Rotina semanal: 1 artistas e 2 discos", {vigia.GENEROS: {**self.G, "artistas": {"A": {"g": "pr"}, "B": {"g": "pr"}}},
+                   vigia.DISCOS: [self.D[0], ["A", "Dois", 1971, "#4 #5 #6"], ["B", "Três", 1999, ""]], vigia.SEM: {}})
+        self.envia("Mudança pedida por mim", {vigia.GENEROS: {**self.G, "artistas": {}}, "site/app.js": "x"})
+        self.assertEqual(self.erros(), [])
+
+    def test_rotina_que_troca_e_acusada_ate_ser_desfeita(self):
+        self.envia("Rotina semanal: 1 artistas", {vigia.GENEROS: {**self.G, "artistas": {"A": {"g": "xx"}}}, vigia.DISCOS: [["A", "Um", 1999, "#1 #2 #3"]], "site/app.js": "x"})
+        self.assertEqual(self.erros(), ["mexeu em site/app.js", "trocou os dados de A", "trocou os dados de A - Um", "trocou os dados de A - Dois"])
+        vigia.git("revert", "--no-edit", "HEAD", onde=self.d)
+        self.assertEqual(self.erros(), [])
+
+    def test_historico_so_cresce(self):
+        self.envia("Importação", {vigia.HISTORICO: "uts\n1,a\n2,b\n3,c\n"})
+        self.assertEqual(self.erros(), [])
+        self.envia("Importação", {vigia.HISTORICO: "uts\n1,a\n3,C\n"})
+        self.assertEqual(self.erros(), ["apagou ou alterou 2 linhas do histórico"])
+        vigia.git("revert", "--no-edit", "HEAD", onde=self.d)
+        self.envia("Troca do histórico pelo arquivo novo", {vigia.HISTORICO: "uts\n9,z\n"})
+        self.assertEqual(self.erros(), [])
 
 
 class DadosReais(unittest.TestCase):

@@ -22,7 +22,15 @@ Para incluir outra revista ou canal, basta acrescentar uma linha em `FEEDS`.
 ## O que roda sozinho
 
 - **De duas em duas horas**, no GitHub: importa as faixas novas, refaz as contas e publica o app. Uma vez por dia, lê também a imprensa. Não usa IA.
-- **Uma vez por semana**, uma tarefa agendada do Claude faz a manutenção: completa gênero, década e país de artistas novos, ano e cores de discos novos, e avisa se algo parou. Não recomenda nada. `scripts/manutencao.py` monta a lista do que falta, confere as respostas e não deixa trocar o que já está preenchido. O que ele não sabe fica em `dados/sem-resposta.json` por seis meses.
+- **Uma vez por semana**, uma tarefa agendada do Claude faz a manutenção: completa gênero, década e país de artistas novos, ano e cores de discos novos, e avisa se algo parou. Não recomenda nada. O que ela não sabe fica em `dados/sem-resposta.json` por seis meses.
+
+### A trava da rotina semanal
+
+A rotina só responde perguntas; quem mexe nos arquivos são os scripts. Três camadas garantem isso:
+
+1. **Na sessão.** O pedido da tarefa agendada começa com `MODO TRAVADO`. Com essa frase, `.claude/trava.py` recusa tudo, menos `python3 scripts/manutencao.py`, `python3 scripts/manutencao.py enviar` e a escrita de `/tmp/respostas.json`. Sem a frase ou sem a trava, o envio não funciona. Outras sessões não são afetadas.
+2. **No envio.** `scripts/manutencao.py` só aceita respostas para o que perguntou, no formato certo, sem trocar nada que já exista. Ele grava numa cópia limpa do GitHub, roda os testes e só então envia.
+3. **No GitHub.** Antes de cada publicação, `scripts/vigia.py` olha os últimos 60 envios. Se um commit "Rotina semanal" mexeu onde não devia, ou se qualquer commit apagou ou alterou linhas do histórico, ele desfaz sozinho e a rodada fica vermelha. Para trocar o histórico de propósito, a mensagem do commit precisa dizer "Troca do histórico".
 
 ## O visual
 

@@ -6,7 +6,7 @@ on:
     - cron: "17 */2 * * *" # de duas em duas horas: 50 faixas são umas 3 horas de música
   push:
     branches: [main]
-    paths: ["site/**", "scripts/**", "dados/generos.json", "dados/listas.json", "dados/discos.json", ".github/workflows/spotify.yml"]
+    paths: ["site/**", "scripts/**", "dados/generos.json", "dados/listas.json", "dados/discos.json", "dados/scrobbles.csv", ".github/workflows/spotify.yml"]
   workflow_dispatch:
     inputs:
       retorno:
@@ -33,11 +33,25 @@ jobs:
   importar:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      pronto: ${{ steps.site.outcome }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 62 # a vigia olha os últimos 60 envios
 
+      # Desfaz sozinha um envio que apague histórico ou uma rotina semanal que mexa onde não deve.
+      - name: Vigia
+        id: vigia
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 scripts/vigia.py | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Em toda rodada, para a seguinte não publicar um código que já falhou no teste.
       - name: Testes
-        if: ${{ github.event_name == 'push' }}
+        id: testes
+        if: ${{ !cancelled() }}
         run: python3 -m unittest discover -s testes
 
       - name: Conectar ao Spotify
@@ -46,7 +60,10 @@ jobs:
           SPOTIFY_RETORNO: ${{ inputs.retorno }}
         run: python3 scripts/spotify.py autorizar
 
+      # Importa mesmo se algo acima falhou: o Spotify só guarda as últimas 50 faixas.
       - name: Importar
+        id: importar
+        if: ${{ !cancelled() }}
         run: |
           if [ -f dados/spotify-token.enc ]; then
             python3 scripts/spotify.py importar | tee -a "$GITHUB_STEP_SUMMARY"
@@ -68,24 +85,29 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           [ -f dados/spotify-token.enc ] || exit 0
-          TZ=America/Sao_Paulo date +%d/%m/%Y > dados/ultimo-dia.txt
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Só anota o dia se a importação deu certo: é por ele que se sabe se ela parou.
+          if [ "${{ steps.importar.outcome }}" = success ]; then TZ=America/Sao_Paulo date +%d/%m/%Y > dados/ultimo-dia.txt; fi
           git add dados
           git diff --cached --quiet && exit 0
           git commit -m "Importação de $(TZ=America/Sao_Paulo date '+%d/%m/%Y %Hh%M')"
           git pull --rebase
           git push
 
+      # Se só a importação falhou, o app sai com o que já tinha. Com vigia ou teste falhando, fica no ar a versão anterior.
       - name: Preparar o app
+        id: contas
+        if: ${{ !cancelled() && steps.vigia.outcome == 'success' && steps.testes.outcome == 'success' }}
         run: python3 scripts/calcular.py | tee -a "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-pages-artifact@v5
+        id: site
+        if: ${{ !cancelled() && steps.contas.outcome == 'success' }}
         with:
           path: site
 
   publicar:
     needs: importar
+    if: ${{ !cancelled() && needs.importar.outputs.pronto == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:
