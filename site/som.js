@@ -1,5 +1,5 @@
 "use strict";
-/* Os sons do app. Todos são feitos aqui, na hora: nenhum arquivo é baixado. Começam desligados, e o botão do toca-discos liga. */
+/* Os sons do app. Todos são feitos aqui, na hora: nenhum arquivo é baixado. O botão do toca-discos liga e desliga. */
 
 /** As peças de som num contexto. Separado do resto para dar para medir cada som sem alto-falante. */
 function oficina(c) {
@@ -60,7 +60,7 @@ function oficina(c) {
 /** O que as telas chamam. Desligado, ou antes do primeiro toque na tela, nada disso soa. */
 const som = (() => {
   const VOLUME = .8, vivos = {}, quer = {}; // os sons que duram: os que estão soando e a força que cada um deveria ter agora
-  let c = null, of = null, ligado = guarda.ler("som", false) === true, ultimo = 0, noDisco = false;
+  let c = null, of = null, ligado = guarda.ler("som", true) !== false, ultimo = 0, noDisco = false;
   const pronto = () => ligado && c?.state === "running";
   function laco(nome, k) {
     quer[nome] = k; if (!pronto()) return;

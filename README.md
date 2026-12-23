@@ -45,7 +45,7 @@ Nada pode mudar de lugar quando um texto muda de tamanho: todo texto que varia t
 
 ### Os sons
 
-Cada aparelho tem o seu: a agulha que pousa, o chiado do vinil, os dentes do dial, o rádio fora da estação, o disco saindo da capa, o CD procurando a faixa, os sulcos da espiral e os botões. O navegador faz todos na hora, em `som.js`, e nenhum arquivo é baixado. Começam desligados; o botão no canto do toca-discos liga, e o aparelho lembra. O estalo mais forte do vinil volta a cada 3,33 segundos, que é o giro a 18 rpm, e na espiral o mês com mais faixas soa mais forte. `testes/som.js` mede o que sai em cada gesto.
+Cada aparelho tem o seu: a agulha que pousa, o chiado do vinil, os dentes do dial, o rádio fora da estação, o disco saindo da capa, o CD procurando a faixa, os sulcos da espiral e os botões. O navegador faz todos na hora, em `som.js`, e nenhum arquivo é baixado. Vêm ligados, mas o navegador só deixa soar depois do primeiro toque na tela. O botão no toca-discos liga e desliga, e o aparelho lembra. O estalo mais forte do vinil volta a cada 3,33 segundos, que é o giro a 18 rpm, e na espiral o mês com mais faixas soa mais forte. `testes/som.js` mede o que sai em cada gesto.
 
 ### O que está riscado na cera
 
