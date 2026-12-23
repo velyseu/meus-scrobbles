@@ -29,5 +29,9 @@ const tipo = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
     if (r.pulos.length || r.cortes.length || er.length) ruim = 1;
     console.log(t, r.n, 'estados', JSON.stringify([...r.pulos, ...r.cortes, ...er]));
   }));
+  // a aba ativa fica em negrito, e as vizinhas não podem andar por causa disso
+  const p = await (await b.newContext({ viewport: { width: W, height: 844 }, serviceWorkers: 'block' })).newPage(); await p.goto(`http://localhost:${s.address().port}/`); await p.waitForSelector('#deck');
+  const [lugares, menor] = await p.evaluate(async () => { const as = $$('nav a'), v = new Set(); for (const a of as) { location.hash = a.hash; await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); v.add(as.map(x => { const q = x.getBoundingClientRect(); return [q.left, q.top].map(n => n.toFixed(1)); }).join()); } return [v.size, Math.min(...as.map(a => a.getBoundingClientRect().width))]; });
+  if (lugares > 1 || menor < 44) ruim = 1; console.log('abas', lugares > 1 ? 'ANDAM' : 'paradas,', 'a menor com', Math.round(menor), 'px');
   await b.close(); s.close(); process.exitCode = ruim; console.log(ruim ? 'ALGO SE MEXEU' : `Nada pula em ${W}px.`);
 })();
