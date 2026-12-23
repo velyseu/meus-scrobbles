@@ -22,20 +22,24 @@ const s = http.createServer((q, r) => { const f = path.join(B, q.url.split('?')[
   const mede = async (nome, f, soa, ms = 600) => { await p.evaluate(() => { window.pico = 0; }); await f(); await escuta(); await T(ms); const v = await p.evaluate(() => window.pico); ok(nome, soa ? v > .008 : v < .002, v.toFixed(4)); };
   const aba = async k => { await toque(`nav a[href="#${k}"]`); await T(850); };
 
+  // a chave fica na contracapa; na volta, o Início abre com um vinil
+  const chave = async diz => { await p.evaluate(() => { location.hash = 'contracapa'; }); await p.waitForSelector('[data-som]'); await toque('[data-som]'); ok(`a contracapa passa a dizer ${diz}`, await p.locator('[data-som]').textContent() === diz); };
+  const vinil = async () => { await p.evaluate(() => { location.hash = 'inicio'; }); await T(150); await p.evaluate(() => { estado.semana = D.semanas.findLast(w => w[3] && !w[3][2])[0]; mostrar(); }); await T(850); };
   // vem ligado, mas antes do primeiro toque nada soa
-  ok('vem ligado', await p.evaluate(() => som.ligado && !som.saida) && await p.getAttribute('.volume', 'aria-pressed') === 'true');
+  ok('vem ligado', await p.evaluate(() => som.ligado && !som.saida));
   await p.evaluate(() => { estado.semana = D.semanas.findLast((w, i) => w[3] && !w[3][2] && i < D.semanas.length - 2 && i > 4)[0]; mostrar(); });
   await toque('[data-passo="-1"]'); await toque('[data-passo="1"]'); await escuta(); await T(500); await mede('chiado depois do primeiro toque', nada, true, 1200);
   await mede('levanta a agulha', () => toque('.para'), true, 300); await T(800); await mede('disco parado', nada, false);
   await mede('um dente do dial', () => toque('[data-passo="-1"]'), true, 250); await mede('dial rolando', () => p.evaluate(() => $('.fita').scrollBy({ left: 60, behavior: 'smooth' })), true);
   await p.evaluate(() => { estado.parado = false; estado.semana = D.semanas.findLast(w => w[3] && !w[3][2])[0]; mostrar(); }); await T(500);
   await mede('de perto, a agulha levanta', () => toque('.toca'), true, 300); await T(1300); await mede('de perto, quieto', nada, false); await p.keyboard.press('Escape'); await T(1600); await mede('de volta, chia', nada, true, 1200);
-  await toque('.volume'); await T(850); await mede('desligado', () => toque('[data-passo="-1"]'), false); await toque('[data-passo="1"]'); await toque('.volume'); await T(300); await mede('ligado outra vez', nada, true, 1200);
+  await chave('Ligar os sons'); await vinil(); await mede('desligado', nada, false, 1200); await mede('nem o dial soa', () => toque('[data-passo="-1"]'), false);
+  await chave('Desligar os sons'); await vinil(); await mede('ligado outra vez', nada, true, 1200);
   await mede('botão', () => toque('nav a[href="#rankings"]'), true, 150); await T(850); await mede('Rankings quieta', nada, false);
   await mede('o disco sai da capa', () => toque('.pilha .toque'), true); await T(300); await mede('e volta', () => toque('.fecha'), true); await T(300);
   await aba('historia'); await mede('História quieta', nada, false); await mede('espiral', () => p.evaluate(() => { const a = $('#agM'), n = D.months.map(m => m.n); a.value = n.indexOf(Math.max(...n.slice(0, -1))); a.dispatchEvent(new Event('input')); }), true, 250);
   await aba('generos'); await mede('CD', () => toque('[data-salto="1"]'), true); await aba('descobrir'); await mede('estação sintonizada', nada, false);
   await mede('entre duas estações', () => p.evaluate(() => { const e = $('.est'); e.style.scrollSnapType = 'none'; e.scrollLeft += e.scrollLeft > 100 ? -70 : 70; }), true); await aba('relatorios'); await mede('o chiado não segue para outra tela', nada, false);
-  await aba('inicio'); await p.reload(); await p.waitForSelector('#deck'); await toque('.volume'); await p.reload(); await p.waitForSelector('#deck'); ok('lembra que foi desligado', await p.getAttribute('.volume', 'aria-pressed') === 'false'); await toque('[data-passo="-1"]'); ok('e segue mudo', await p.evaluate(() => !som.saida));
+  await chave('Ligar os sons'); await p.reload(); await p.waitForSelector('[data-som]'); ok('lembra que foi desligado', await p.locator('[data-som]').textContent() === 'Ligar os sons'); await vinil(); await toque('[data-passo="-1"]'); ok('e segue mudo', await p.evaluate(() => !som.saida));
   ok('sem erros', !er.length, er.join(' | ')); await b.close(); s.close(); process.exitCode = ruim ? 1 : 0; console.log(ruim ? `som: ${ruim} RUINS` : 'som: tudo certo');
 });

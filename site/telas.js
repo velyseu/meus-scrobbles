@@ -27,9 +27,8 @@ function inicio() {
       <g id="corpo"></g></svg>
       <div class="roda"><div class="gira"><svg viewBox="-100 -100 200 200" aria-hidden="true"></svg></div></div>
       <svg class="cima" viewBox="0 0 354 264" aria-hidden="true"><circle cx="316" cy="44" r="19" fill="var(--prato)"/>
-      <text x="28" y="215" text-anchor="middle" style="font-size:12px;fill:var(--fraca)">som</text><g transform="translate(28 236)"><circle r="12.5" fill="var(--prato)" stroke="var(--metal)" stroke-width="1.5"/><path class="ponta" d="M0 -3V-9.5" stroke="var(--tinta)" stroke-width="2.6" stroke-linecap="round"/></g>
       <g transform="translate(316 44)"><g class="braco"><path d="M0 -16V188" stroke="var(--metal)" stroke-width="5" stroke-linecap="round"/><rect x="-7.5" y="-27" width="15" height="17" rx="2" fill="var(--tinta)"/><rect x="-6" y="183" width="12" height="24" rx="2" fill="#d9d9d3" stroke="#6d6d68"/></g><circle r="7" fill="var(--painel)" stroke="var(--metal)" stroke-width="2"/></g></svg>
-      <button type="button" class="toca"></button><button type="button" class="para" aria-label="Disco girando"></button><button type="button" class="volume" aria-label="Som"></button></div>
+      <button type="button" class="toca"></button><button type="button" class="para" aria-label="Disco girando"></button></div>
       <div class="placa"><div class="alvo"><p class="fraca um" id="q"></p><h2 id="a"></h2></div><div class="alvo"><p id="d"></p><p class="fraca um" id="c"></p></div></div>
       <div class="dial"><div class="fita" tabindex="0" role="slider" aria-label="Semana" aria-valuemin="0" aria-valuemax="${U}">${marcas}</div></div>
       <div class="par"><button type="button" class="bt" data-passo="-1">Anterior</button><button type="button" class="bt" data-passo="1">Seguinte</button></div>
@@ -66,8 +65,6 @@ function inicio() {
   const gira = () => { $(".roda").style.transform = `rotate(${(puxado() + desvio) % 360}deg)`; };
   const parar = () => { estado.parado = !estado.parado; diz(); };
   para.onclick = parar;
-  const bv = $(".volume"), mostraSom = () => { deck.classList.toggle("mudo", !som.ligado); bv.setAttribute("aria-pressed", som.ligado); };
-  bv.onclick = () => { som.ligar(!som.ligado); mostraSom(); }; mostraSom();
   toca.onclick = () => {
     const [, , [t], d] = S[i]; if (d[2]) return parar();
     deck.classList.add("parado"); braco.style.transform = `rotate(${DESCANSO}deg)`; som.disco(false, true);
@@ -484,6 +481,7 @@ function relatorios() {
 }
 
 /* ---------- Contracapa: o índice, como se usa e os créditos ---------- */
+const chaveDoSom = () => som.ligado ? "Desligar os sons" : "Ligar os sons";
 function contracapa() {
   const M = D.meta, hora = new Date(D.atualizado).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }), dias = nDia(M.last.slice(0, 10)) - nDia(M.first.slice(0, 10)) + 1;
   const lado = (t, xs) => `<h3>${t}</h3>${pontilhado(xs.map(([h, a, n]) => [a, n, ` href="#${h}"`]), 9)}`;
@@ -493,7 +491,7 @@ function contracapa() {
     + `<p class="fraca selinho">Edição nº ${num(dias)}, prensada em ${porExtenso(emBrasilia(D.atualizado))}, às ${hora}.<br>Disco é cultura.</p></div><div class="resto creditos">`
     + [["O toca-discos", "Toque no vinil para vê-lo de perto. Entre o último sulco e o selo está riscado o dia em que ele chegou aqui e a primeira faixa que tocou, e dá para riscar um recado no lugar. Toque no pé do braço para parar ou soltar o disco. A agulha anda da borda ao selo de janeiro a dezembro, e cada anel claro é uma semana do ano em que o disco tocou. De 1990 em diante os discos são CDs, e aí o braço descansa."],
       ["A estante", "Cada lombada é um disco, e as de pontas transparentes são CDs. A estante pode ser arrumada pela ordem de chegada, pelo ano ou pela cor. “Puxar um” sorteia um disco que não toca há mais de 30 dias."],
-      ["Os sons", "O botão no canto do toca-discos liga e desliga os sons, que são feitos na hora, sem gravação nenhuma. O estalo do vinil se repete a cada giro, e na espiral o mês em que você ouviu mais soa mais forte."],
+      ["Os sons", `São feitos na hora, sem gravação nenhuma. O estalo do vinil se repete a cada giro, e na espiral o mês em que você ouviu mais soa mais forte.</p><p><button type="button" class="link" data-som>${chaveDoSom()}</button>`],
       ["As cores", "Lembram as da capa de cada disco. Nenhuma capa é baixada. O que está branco ainda não tem cor."],
       ["A espiral", "A agulha começa na borda, em janeiro, e cada volta é um ano. Quanto mais comprido o risco, mais faixas naquela semana. O selo tem as cores do disco mais ouvido do ano. Um toque no nome de um artista acende só os riscos dele."],
       ["Os relatórios", "Os CDs são os cinco primeiros da lista. No relatório de um ano, cada risco do meio vinil é um dia, de janeiro, à esquerda, a dezembro, com a cor do disco que mais tocou nele."],
@@ -519,7 +517,7 @@ function ponteiro() {
 }
 function manter(f) { const y = scrollY; f(); scrollTo(0, y); }
 /** O botão seco, em tudo o que se aperta e não tem som próprio. */
-document.addEventListener("click", e => { const b = e.target.closest("button, a[href^='#'], a.bt"); if (b && !b.disabled && !b.matches(".toca, .para, .volume, [data-passo], [data-salto], [data-abre], .encarte [data-fecha], .est button")) som.toca("botao"); }, true);
+document.addEventListener("click", e => { const b = e.target.closest("button, a[href^='#'], a.bt"); if (b && !b.disabled && !b.matches(".toca, .para, [data-som], [data-passo], [data-salto], [data-abre], .encarte [data-fecha], .est button")) som.toca("botao"); }, true);
 document.addEventListener("click", e => {
   const p = s => e.target.closest(s), q = p("[data-abre]"), luz = p("[data-acende]"), b = p("[data-escolha] button"), g = p("[data-guarda]"), x = p("[data-dispensa]"), m = p("[data-mais]"), a = p("a[href^='#']");
   if (q) abrirEncarte(...JSON.parse(q.dataset.abre)).then(() => fecharJanela($("#busca"))); // o encarte cobre a busca antes de ela sair
@@ -538,6 +536,7 @@ document.addEventListener("click", e => {
   else if (a && history.state?.janela) { // com o disco de perto: o passo que era dele vira o da tela
     e.preventDefault(); if (a.hash !== "#" + atual()) { history.replaceState(null, "", a.hash); estado.semana = ""; } mostrar(true);
   }
+  else if (p("[data-som]")) { som.ligar(!som.ligado); p("[data-som]").textContent = chaveDoSom(); }
   else if (e.target.id === "volta") { dispensados.clear(); guarda.por("dispensados", []); mostrar(true); }
 });
 document.addEventListener("keydown", e => {

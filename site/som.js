@@ -1,5 +1,5 @@
 "use strict";
-/* Os sons do app. Todos são feitos aqui, na hora: nenhum arquivo é baixado. O botão do toca-discos liga e desliga. */
+/* Os sons do app. Todos são feitos aqui, na hora: nenhum arquivo é baixado. A contracapa liga e desliga. */
 
 /** As peças de som num contexto. Separado do resto para dar para medir cada som sem alto-falante. */
 function oficina(c) {
