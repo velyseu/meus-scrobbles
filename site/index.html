@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Meus scrobbles</title>
 <meta name="description" content="O que ouço no Spotify, em números, com discos recomendados por revistas, canais e listas de críticos.">
-<meta name="theme-color" id="cor" content="#2b0a52">
+<meta name="theme-color" content="#e3e3df" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#1b1b1a" media="(prefers-color-scheme:dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Scrobbles">
 <link rel="manifest" href="manifest.webmanifest">
@@ -13,14 +14,15 @@
 <link rel="apple-touch-icon" href="icone-192.png">
 <link rel="stylesheet" href="estilo.css">
 </head>
-<body data-tela="inicio">
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="moldes"></defs></svg>
 <main id="tela" tabindex="-1"><p class="carregando">Carregando seu histórico…</p></main>
 <nav aria-label="Telas"><div>
-  <a href="#inicio"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" fill="#2b0a52"/><path d="M16 1c4 0 4 4 7 5s7 1 7 5-3 3-3 6 2 6-1 9-6 1-10 4c-4-3-7-1-10-4s-1-6-1-9-3-2-3-6 4-4 7-5 3-5 7-5z" fill="#ffc917"/><circle cx="16" cy="16" r="9.500" fill="#f0267f"/><circle cx="16" cy="16" r="6.500" fill="#2b0a52"/><circle cx="16" cy="16" r="4" fill="#12b5a6"/></svg>Início</a>
-  <a href="#rankings"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" fill="#fff"/><circle cx="11" cy="12" r="8" fill="#d90416"/><circle cx="23.500" cy="19" r="5" fill="#0a0a0a"/><circle cx="14" cy="25.500" r="3.500" fill="#0a0a0a"/><circle cx="24.500" cy="8" r="2.500" fill="#0a0a0a"/></svg>Rankings</a>
-  <a href="#historia"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" fill="#000"/><g fill="#000" stroke="#fff" stroke-width="1.300"><path d="M4 11h6l3-6 3 4 3-3 3 5h6"/><path d="M4 16h7l2-7 4 5 3-4 2 6h6"/><path d="M4 21h5l4-6 3 4 3-6 3 8h6"/><path d="M4 26h7l3-5 3 3 3-5 2 7h6"/></g></svg>História</a>
-  <a href="#generos"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" fill="#3a170b"/><g fill="none" stroke-width="4.500"><path d="M0 8h12q14 0 14 14v12" stroke="#eda100"/><path d="M0 13.500h11q9.500 0 9.500 9.500v10" stroke="#eb6834"/><path d="M0 19h10q5 0 5 5v9" stroke="#1baf7a"/></g></svg>Gêneros</a>
-  <a href="#descobrir"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" fill="#ffe100"/><path d="M4 7l13-2 1 12-13 2z" fill="#111"/><path d="M14 15l13 2-2 11-12-2z" fill="#ff2e88"/><path d="M8 9.500l6-1M8.500 13l5-.8" stroke="#fff" stroke-width="2"/><path d="M17.500 20l6 1M17 23.500l5 .8" stroke="#111" stroke-width="2"/></svg>Descobrir</a>
+  <a href="#inicio">Início</a>
+  <a href="#rankings">Rankings</a>
+  <a href="#historia">História</a>
+  <a href="#generos">Gêneros</a>
+  <a href="#descobrir">Descobrir</a>
 </div></nav>
 <script src="app.js"></script>
 </body>

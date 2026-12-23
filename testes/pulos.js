@@ -1,0 +1,32 @@
+// node testes/pulos.js [largura]: percorre todos os estados de cada tela e acusa o que muda de lugar.
+// Precisa do Playwright e do site/dados.json, feito por scripts/calcular.py.
+const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
+const B = path.join(__dirname, '..', 'site'), W = +(process.argv[2] || 390);
+const tipo = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2' };
+(async () => {
+  const s = http.createServer((q, r) => { const f = path.join(B, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')); fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': tipo[path.extname(f)] || 'application/octet-stream' }); r.end(d || ''); }); }).listen(0);
+  const b = await chromium.launch(); let ruim = 0;
+  const casos = {
+    rankings: async (cada) => { for (const t of ['artists', 'tracks', 'albums']) for (const p of ['ult30', ...Object.keys(D.years)]) { $(`[data-v="${t}"]`).click(); $(`[data-v="${p}"]`).click(); await cada(t + ' ' + p); } },
+    inicio: async (cada) => { for (let k = D.semanas.length - 1; k > 0; k--) { $('[data-passo="-1"]').click(); await cada('semana ' + k); } },
+    historia: async (cada) => { const c = $('#agM'); for (let k = +c.max; k >= 0; k--) { c.value = k; c.dispatchEvent(new Event('input')); await cada('mês ' + k); } },
+    generos: async (cada) => { for (let k = 0; k < D.macro.length; k++) { $('[data-salto="1"]').click(); await cada('família ' + k); } },
+    descobrir: async (cada) => { const c = $('.est'); for (const b of c.children) { c.scrollLeft = b.offsetLeft + b.offsetWidth / 2 - c.clientWidth / 2; await cada(b.textContent); for (let k = 0; k < 8 && !$('#outra').disabled; k++) { $('#outra').click(); await cada(b.textContent + ' ' + k); } } },
+  };
+  await Promise.all(Object.entries(casos).map(async ([t, f]) => {
+    const c = await b.newContext({ viewport: { width: W, height: 844 }, serviceWorkers: 'block' }), p = await c.newPage(), er = [];
+    p.on('pageerror', e => er.push(e.message)); await p.goto(`http://localhost:${s.address().port}/#${t}`); await p.waitForSelector('h1', { state: 'attached' }); await p.waitForTimeout(300);
+    const r = await p.evaluate(async src => {
+      const espera = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))), T = $('#tela');
+      // tudo que tem lugar próprio na tela, menos o que gira, rola ou é lista que troca de itens
+      // nos rankings a lista muda de tamanho mesmo; o que não pode mexer são os botões
+      const mede = () => [...T.querySelectorAll(location.hash === '#rankings' ? '.seletor,.seletor *' : '*')].filter(e => !e.closest('svg *,.fita *,.est *,#gs *,#gq *') && !/^(B|SPAN|SMALL|I)$/.test(e.tagName)).map(e => { const r = e.getBoundingClientRect(); return [(e.id || e.className || e.tagName), Math.round(r.top), Math.round(r.height), Math.round(r.left), Math.round(r.width)].join(); });
+      const a = mede(), pulos = new Set(), cortes = new Set(); let n = 0;
+      await (0, eval)('(' + src + ')')(async nome => { await espera(); n++; const b = mede(); if (a.length !== b.length) pulos.add(`${nome}: ${a.length} peças viraram ${b.length}`); b.forEach((x, i) => x !== a[i] && pulos.add(`${nome}: ${a[i]} -> ${x}`)); for (const e of T.querySelectorAll('[style*=height]')) if (e.scrollHeight > e.clientHeight + 2) cortes.add(`${nome}: texto cortado em ${e.id}`); });
+      return { n, pulos: [...pulos].slice(0, 5), cortes: [...cortes].slice(0, 5) };
+    }, f.toString());
+    if (r.pulos.length || r.cortes.length || er.length) ruim = 1;
+    console.log(t, r.n, 'estados', JSON.stringify([...r.pulos, ...r.cortes, ...er]));
+  }));
+  await b.close(); s.close(); process.exitCode = ruim; console.log(ruim ? 'ALGO SE MEXEU' : `Nada pula em ${W}px.`);
+})();

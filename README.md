@@ -20,7 +20,11 @@ Para incluir outra revista ou canal, basta acrescentar uma linha em `FEEDS`.
 
 ## O visual
 
-Cada tela segue uma tradição de capas de disco: cartaz psicodélico (Início), selo Elenco (Rankings), *Unknown Pleasures* (História), faixas dos anos 70 (Gêneros) e fanzine punk (Descobrir). Os desenhos são feitos com os dados. As fontes, todas livres, são Archivo, Climate Crisis, Monoton, Caprasimo, Ultra e Courier Prime.
+Cada tela é um aparelho de som, no estilo dos rádios e toca-discos da Braun dos anos 60: toca-discos (Início), prateleira de lombadas (Rankings), sulco de vinil (História), tocador de CD (Gêneros) e rádio (Descobrir). A fonte, livre, é a Schibsted Grotesk.
+
+As capas não são baixadas nem imitadas: entram só como cor. `dados/discos.json` tem uma linha por disco, com artista, disco, ano e três cores que lembram a capa (fundo, segunda cor e filete). Um disco sem cores fica branco. De 1990 em diante, o disco aparece como CD.
+
+Nada pode mudar de lugar quando um texto muda de tamanho: todo texto que varia tem espaço reservado, e `testes/pulos.js` confere isso.
 
 A fonte era para ser o Last.fm, mas desde 1/12/2026 a chave da API dele exige assinatura Pro.
 
@@ -33,3 +37,4 @@ A fonte era para ser o Last.fm, mas desde 1/12/2026 a chave da API dele exige as
 ## Testes
 
     python3 -m unittest discover -s testes
+    node testes/pulos.js 390

@@ -12,6 +12,7 @@ from unittest.mock import patch
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ / "scripts"))
 import calcular as c
+import discos
 import comum
 import curadoria as cu
 import imprensa as im
@@ -112,6 +113,28 @@ class Arquivo(unittest.TestCase):
             self.assertEqual(comum.ler_scrobbles(Path(d) / "x.csv"), L)
 
 
+class Discos(unittest.TestCase):
+    F = discos.Fichas([["Cartola", "Cartola (1974)", 1974, "#1 #2 #3"], ["Cartola", "Cartola (1976)", 1976, ""],
+                       ["Yes", "90125", 1983, "#4 #5 #6"]], [{"itens": [[1, "Tim Maia", "Racional", 1975]]}],
+                      {"Banda Nova": 2010, "Banda Velha": 1970})
+
+    def test_tira_a_edicao_e_guarda_o_nome(self):
+        for cru, limpo in (("Dirt (2022 Remaster)", "Dirt"), ("90125 (Deluxe Version)", "90125"),
+                           ("Cartola (1974)", "Cartola (1974)"), ("Weezer (Teal Album)", "Weezer (Teal Album)"),
+                           ("Remaster", "Remaster")):
+            self.assertEqual(discos.limpo(cru), limpo)
+
+    def test_homonimos_nao_se_misturam(self):
+        self.assertEqual(self.F.ficha("Cartola", "Cartola (1974)"), [1974, 0, ["#1", "#2", "#3"]])
+        self.assertEqual(self.F.ficha("Cartola", "Cartola (1976)"), [1976, 0, 0])
+
+    def test_vinil_ou_cd(self):
+        self.assertEqual(self.F.ficha("Yes", "90125 (Deluxe Version)"), [1983, 0, ["#4", "#5", "#6"]])
+        self.assertEqual(self.F.ficha("Banda Nova", "Sem ano"), [0, 1, 0])
+        self.assertEqual(self.F.ficha("Banda Velha", "Sem ano"), [0, 0, 0])
+        self.assertEqual(self.F.ficha("Ninguém", "Nada"), [0, 0, 0])
+
+
 class Calcular(unittest.TestCase):
     def setUp(self):
         self.L = [(uts("2024-01-01 23:50"), "Camel", "Mirage", "Freefall"),
@@ -153,7 +176,11 @@ class Calcular(unittest.TestCase):
         from datetime import timezone
         D = c.calcular(self.L, MAPA, datetime(2025, 2, 2, 1, tzinfo=timezone.utc))  # 1/2 às 22h em Brasília
         self.assertEqual((D["ult30"]["desde"], D["ult30"]["n"], D["ult30"]["novos"]), ("2025-01-03", 1, [["Nova", 1]]))
-        self.assertEqual(D["semanas"][0], ["2024-01-01", 4, "prog", "Camel", 2])
+        dia, n, tres, disco = D["semanas"][0]
+        self.assertEqual((dia, n, tres[0]), ("2024-01-01", 4, ["Camel", 2]))
+        self.assertEqual(sorted(tres[1:]), [["Cartola", 1], ["camel", 1]])
+        self.assertEqual(disco[0], "Mirage")
+        self.assertEqual(D["semanas"][1], ["2024-01-08", 0, [], 0])
         self.assertEqual(sum(s[1] for s in D["semanas"]), 5)
         self.assertEqual(D["semana"]["desde"], "2025-01-27")
         self.assertEqual(D["months"][0]["h"][10:13], [sum(1 for l in self.L[:4] if datetime.fromtimestamp(l[0], c.FUSO).hour == h) for h in (10, 11, 12)])

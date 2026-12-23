@@ -7,6 +7,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 SCROBBLES = RAIZ / "dados" / "scrobbles.csv"
 GENEROS = RAIZ / "dados" / "generos.json"
 FONTES = RAIZ / "dados" / "fontes.json"
+DISCOS = RAIZ / "dados" / "discos.json"
 LISTAS = RAIZ / "dados" / "listas.json"
 IMPRENSA = RAIZ / "dados" / "imprensa.json"
 SAIDA = RAIZ / "site" / "dados.json"

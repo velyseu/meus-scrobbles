@@ -12,8 +12,9 @@ from datetime import date, datetime, timedelta, timezone
 from statistics import mean, median
 from zoneinfo import ZoneInfo
 
-from comum import GENEROS, IMPRENSA, LISTAS, SAIDA, gravar_texto, ler_scrobbles
+from comum import DISCOS, GENEROS, IMPRENSA, LISTAS, SAIDA, gravar_texto, ler_scrobbles
 from curadoria import montar
+from discos import Fichas, disco_da_semana, estante, limpo
 
 FUSO = ZoneInfo("America/Sao_Paulo")
 MIN_POR_FAIXA = 3.5
@@ -170,21 +171,22 @@ def albuns_inteiros(ss):
             "top": [[*k, n, len(conhecidas[k])] for k, n in top(c.elements(), 12)]}
 
 
-def semanas(ss, fam_art):
-    """Uma linha por semana (segunda a domingo), inclusive as vazias."""
+def semanas(ss, fichas):
+    """Uma linha por semana (segunda a domingo), inclusive as vazias:
+    [segunda, faixas, [[artista, vezes] dos três primeiros], disco do primeiro]."""
     g = defaultdict(list)
     for s in ss:
         g[s.dia - timedelta(days=s.wd)].append(s)
     out, d, fim = [], min(g), max(g)
     while d <= fim:
         x = g.get(d, [])
-        a = top((s.a for s in x), 1)
-        out.append([d.isoformat(), len(x), *([fam_art[a[0][0]], *a[0]] if a else [None, None, 0])])
+        a = [list(k) for k in top((s.a for s in x), 3)]
+        out.append([d.isoformat(), len(x), a, disco_da_semana(x, a[0][0], fichas) if a else 0])
         d += timedelta(days=7)
     return out
 
 
-def calcular(linhas, mapa, agora=None, listas=(), imprensa=None):
+def calcular(linhas, mapa, agora=None, listas=(), imprensa=None, discos=()):
     agora = agora or datetime.now(timezone.utc)
     todos = preparar(sorted(linhas), mapa)
     ss = [s for s in todos if not s.ruido]
@@ -345,6 +347,8 @@ def calcular(linhas, mapa, agora=None, listas=(), imprensa=None):
     D["oneSong"] = sorted(uma, key=lambda x: (-x[2], x[3], x[0]))[:10]
     D["deep"] = sorted(fundo, key=lambda x: (-x[1], -x[2], x[0]))[:10]
     D["fullAlb"] = albuns_inteiros(ss)
+    for x in D["fullAlb"]["top"]:
+        x[1] = limpo(x[1])
 
     # Diversidade
     D["math"] = concentracao(total)
@@ -366,7 +370,9 @@ def calcular(linhas, mapa, agora=None, listas=(), imprensa=None):
                             "low": [list(y) for y in top(c.elements(), None) if y[1] in (3, 4)][:10],
                             "first": x[0].dia.isoformat(), "peak": top((s.mes for s in x), 1)[0][0]})
     hoje = agora.astimezone(FUSO).date()
-    D["semanas"] = semanas(ss, fam_art)
+    fichas = Fichas(discos, listas, {a: int(x["decada"]) for a, x in mapa["artistas"].items() if x.get("decada")})
+    D["semanas"] = semanas(ss, fichas)
+    D["estante"] = estante(ss, fichas)
     brasileiros = {a for a in total if campo(a, "pais") == "Brasil"}
     montar(D, ss, listas, imprensa or {}, brasileiros, total, agora, hoje)
     D["recentes"] = [[s.a, s.t, s.al, s.dt.strftime("%Y-%m-%d %H:%M")] for s in ss[-15:][::-1]]
@@ -379,13 +385,15 @@ def calcular(linhas, mapa, agora=None, listas=(), imprensa=None):
                   "tracks": [[*k, k2] for k, k2 in top(((s.a, s.t) for s in u), 15)],
                   "ua": len({s.a for s in u}), "ut": len({(s.a, s.t) for s in u}),
                   "novos": [[a, total[a]] for a in sorted((a for a, e in estreia.items() if e.dia >= ini), key=lambda a: (-total[a], a))]}
+    for p in (D["ult30"], *D["years"].values()):  # [artista, disco, vezes, ano, cd, cores]
+        p["albums"] = [[a, limpo(al), k, *fichas.ficha(a, al)] for a, al, k in p["albums"]]
     D["semGenero"] = [[a, k] for a, k in top(total.elements(), None) if a not in marcados and k >= 3]
     return D
 
 
 def main():
     ler = lambda p, vazio: json.loads(p.read_text(encoding="utf-8")) if p.exists() else vazio
-    D = calcular(ler_scrobbles(), ler(GENEROS, None), listas=ler(LISTAS, []), imprensa=ler(IMPRENSA, {}))
+    D = calcular(ler_scrobbles(), ler(GENEROS, None), listas=ler(LISTAS, []), imprensa=ler(IMPRENSA, {}), discos=ler(DISCOS, []))
     gravar_texto(SAIDA, json.dumps(D, ensure_ascii=False, separators=(",", ":")))
     m = D["meta"]
     print(f"{m['n']} scrobbles, {m['artists']} artistas, {m['coverage']}% com gênero, até {m['last']}.")

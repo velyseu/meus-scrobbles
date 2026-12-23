@@ -6,7 +6,7 @@ on:
     - cron: "17 */2 * * *" # de duas em duas horas: 50 faixas são umas 3 horas de música
   push:
     branches: [main]
-    paths: ["site/**", "scripts/**", "dados/generos.json", "dados/listas.json", ".github/workflows/spotify.yml"]
+    paths: ["site/**", "scripts/**", "dados/generos.json", "dados/listas.json", "dados/discos.json", ".github/workflows/spotify.yml"]
   workflow_dispatch:
     inputs:
       retorno:
