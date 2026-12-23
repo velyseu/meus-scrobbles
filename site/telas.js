@@ -76,8 +76,8 @@ function inicio() {
       },
     });
   };
-  // Com o disco de perto, trocar de semana primeiro devolve a câmera ao lugar.
-  f.onscroll = () => { if (perto) return perto.sair(); const k = Math.max(0, Math.min(U, Math.round((f.scrollLeft - 6) / 12))); if (k !== i) { i = k; diz(); } gira(); };
+  // Com o disco de perto, trocar de semana primeiro devolve a câmera ao lugar. O aviso de que rolou pode chegar depois de a tela já ser outra.
+  f.onscroll = () => { if (!f.isConnected) return; if (perto) return perto.sair(); const k = Math.max(0, Math.min(U, Math.round((f.scrollLeft - 6) / 12))); if (k !== i) { i = k; diz(); } gira(); };
   const por = () => { f.scrollLeft = i * 12 + 6; };
   const passo = p => { if (perto) { depois = () => passo(p); return perto.sair(); } i = Math.max(0, Math.min(U, i + p)); por(); diz(); gira(); };
   arrastar(f);
@@ -296,6 +296,8 @@ const temGuardado = (a, d) => guardados.some(g => id(...g) === id(a, d));
 const botGuarda = (a, d, classe = "guardar") => `<button type="button" class="${classe}" data-guarda="${esc(JSON.stringify([a, d]))}" aria-pressed="${temGuardado(a, d)}">${temGuardado(a, d) ? "Guardado" : "Guardar"}</button>`;
 const posto = ([l, p]) => { const L = D.listas.find(x => x.id === l); return `${p ? `${p}º entre ${L.nome[0].toLowerCase() + L.nome.slice(1)}` : `um dos ${L.nome.replace(/^Os /, "")}`} (${L.de})`; };
 const solto = (xs, k) => `<ul class="solta">${xs.map((x, i) => `<li${i >= corta(xs.length, k) ? " hidden" : ""}><a target="_blank" rel="noopener" href="${esc(x.u)}">${esc(x.t.replace(/\s*\|\s*Alta Fidelidade$/, ""))}</a><small>${esc(x.f)}, ${data(emBrasilia(x.d)).slice(0, -5)}</small></li>`).join("")}</ul>${verMais(xs.length, k)}`;
+/** O nome comprido encolhe até caber na linha, como em etiqueta impressa. A altura da linha não muda. */
+const caber = (e, t) => { e.textContent = t; const k = e.clientWidth / e.scrollWidth; if (k < 1) e.innerHTML = `<span style="font-size:${(Math.max(.57, k) * .99).toFixed(3)}em;line-height:0">${esc(t)}</span>`; };
 function estacoes(discos) {
   const F = [...new Set(discos.map(x => x.f))], c = $(".est"), bs = $$("button", c), pos = estado.posicao, cen = b => b.offsetLeft + b.offsetWidth / 2 - c.clientWidth / 2;
   const conta = x => x.n === null ? "Série do canal" : x.n ? `Você já ouviu ${plural(x.n, "vez", "vezes")}` : "Ainda não está no seu histórico";
@@ -306,7 +308,7 @@ function estacoes(discos) {
   reservar($("#rt"), discos.map(cita));
   const pinta = () => {
     const xs = discos.filter(x => x.f === F[at]), k = (pos[F[at]] || 0) % xs.length, x = xs[k];
-    $("#rq").textContent = `${data(emBrasilia(x.d)).slice(0, -5)}${x.q ? `, por ${x.q}` : ""}`; $("#ra").textContent = x.a; $("#rd").textContent = x.disco === false ? conta(x) : x.al; $("#rt").innerHTML = cita(x);
+    $("#rq").textContent = `${data(emBrasilia(x.d)).slice(0, -5)}${x.q ? `, por ${x.q}` : ""}`; caber($("#ra"), x.a); caber($("#rd"), x.disco === false ? conta(x) : x.al); $("#rt").innerHTML = cita(x);
     ler.href = x.u; ler.textContent = x.k === "video" ? "Ver" : "Ler"; const al = x.disco === false ? "" : x.al; ouvir.href = spotify(x.a, al); $("#rg").innerHTML = botGuarda(x.a, al, "bt"); ouvir.style.visibility = $("#rg").style.visibility = x.n === null ? "hidden" : "";
     outra.textContent = xs.length > 1 ? `Próxima (${k + 1} de ${xs.length})` : "Só esta"; outra.disabled = xs.length < 2;
   };
@@ -317,7 +319,7 @@ function estacoes(discos) {
     $(".radio").style.setProperty("--chiado", Math.max(0, Math.min(1, (Math.abs(daqui - x) - 3) / (meio - 3))).toFixed(3));
   };
   outra.onclick = () => { pos[F[at]] = (pos[F[at]] || 0) + 1; pinta(); };
-  c.onscroll = () => { let m = 0; bs.forEach((b, j) => { if (Math.abs(cen(b) - c.scrollLeft) < Math.abs(cen(bs[m]) - c.scrollLeft)) m = j; }); diz(m); sintonia(); };
+  c.onscroll = () => { if (!c.isConnected) return; let m = 0; bs.forEach((b, j) => { if (Math.abs(cen(b) - c.scrollLeft) < Math.abs(cen(bs[m]) - c.scrollLeft)) m = j; }); diz(m); sintonia(); };
   bs.forEach(b => { b.onclick = () => c.scrollTo({ left: cen(b), behavior: calmo() ? "auto" : "smooth" }); });
   arrastar(c);
   const primeira = Math.max(0, discos.findIndex(x => !("n" in x))), k0 = F.includes(estado.estacao) ? F.indexOf(estado.estacao) : F.indexOf(discos[primeira].f);

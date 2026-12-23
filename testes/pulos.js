@@ -1,4 +1,4 @@
-// node testes/pulos.js [largura]: percorre todos os estados de cada tela e acusa o que muda de lugar.
+// node testes/pulos.js [largura]: percorre todos os estados de cada tela e acusa o que muda de lugar e o título que não cabe.
 // Precisa do Playwright e do site/dados.json, feito por scripts/calcular.py.
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const B = path.join(__dirname, '..', 'site'), W = +(process.argv[2] || 390);
@@ -23,7 +23,7 @@ const tipo = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
       // nos rankings e relatórios a lista muda de tamanho mesmo; o que não pode mexer é o que está acima dela
       const mede = () => [...T.querySelectorAll(location.hash === '#rankings' ? '.seletor,.seletor *' : '*')].filter(e => !e.closest('svg *,.roda,.fatias,#rl,#rq *,.fita *,.est *,#gs *,#gq *,.toque,#lamp *,#corpo') && !/^(B|SPAN|SMALL|I)$/.test(e.tagName)).map(e => { const r = e.getBoundingClientRect(); return [(e.id || e.className || e.tagName), Math.round(r.top), Math.round(r.height), Math.round(r.left), Math.round(r.width)].join(); });
       const a = mede(), pulos = new Set(), cortes = new Set(); let n = 0;
-      await (0, eval)('(' + src + ')')(async nome => { await espera(); n++; const b = mede(); if (a.length !== b.length) pulos.add(`${nome}: ${a.length} peças viraram ${b.length}`); b.forEach((x, i) => x !== a[i] && pulos.add(`${nome}: ${a[i]} -> ${x}`)); for (const e of T.querySelectorAll('[style*=height]')) if (e.scrollHeight > e.clientHeight + 2) cortes.add(`${nome}: texto cortado em ${e.id}`); });
+      await (0, eval)('(' + src + ')')(async nome => { await espera(); n++; const b = mede(); if (a.length !== b.length) pulos.add(`${nome}: ${a.length} peças viraram ${b.length}`); b.forEach((x, i) => x !== a[i] && pulos.add(`${nome}: ${a[i]} -> ${x}`)); for (const e of T.querySelectorAll('[style*=height]')) if (e.scrollHeight > e.clientHeight + 2) cortes.add(`${nome}: texto cortado em ${e.id}`); for (const e of T.querySelectorAll('h2[id], .um[id]')) if (e.clientWidth && e.scrollWidth > e.clientWidth + 1) cortes.add(`${nome}: não coube em ${e.id}`); });
       return { n, pulos: [...pulos].slice(0, 5), cortes: [...cortes].slice(0, 5) };
     }, f.toString());
     if (r.pulos.length || r.cortes.length || er.length) ruim = 1;

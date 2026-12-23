@@ -41,7 +41,7 @@ O ícone é um recorte do Rei Carmesim, que Barry Godber pintou para a parte de 
 
 As capas não são baixadas nem imitadas: entram só como cor. `dados/discos.json` tem uma linha por disco, com artista, disco, ano e três cores que lembram a capa (fundo, segunda cor e filete). Um disco sem cores fica branco. De 1990 em diante, o disco aparece como CD.
 
-Nada pode mudar de lugar quando um texto muda de tamanho: todo texto que varia tem espaço reservado, e `testes/pulos.js` confere isso. Em janelas de 1000 pixels ou mais, o app muda de desenho: menu na lateral, aparelho na metade esquerda, listas na direita e os discos dos Rankings em pé. Esse limite está em `estilo.css` e em `larga()`, no `comum.js`, e `testes/computador.js` confere o desenho em cinco tamanhos.
+Nada pode mudar de lugar quando um texto muda de tamanho: todo texto que varia tem espaço reservado. `testes/pulos.js` confere isso e também se cada título cabe na linha. Em janelas de 1000 pixels ou mais, o app muda de desenho: menu na lateral, aparelho na metade esquerda, listas na direita e os discos dos Rankings em pé. Esse limite está em `estilo.css` e em `larga()`, no `comum.js`, e `testes/computador.js` confere o desenho em cinco tamanhos.
 
 ### O que está riscado na cera
 
