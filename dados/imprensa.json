@@ -1,9 +1,63 @@
 {
-"lido": "2026-12-23T19:03+00:00",
+"lido": "2026-12-24T15:57+00:00",
 "falhas": [
 "Bandcamp Daily (ParseError)"
 ],
 "itens": [
+{
+"f": "Hits Perdidos",
+"l": "pt",
+"k": "texto",
+"t": "100 Hits Perdidos de 2026: a playlist pra descobrir música brasileira",
+"u": "https://hitsperdidos.com/2026/12/24/100-hits-perdidos-de-2026-a-playlist-pra-descobrir-musica-brasileira/?utm_source=rss&utm_medium=rss&utm_campaign=100-hits-perdidos-de-2026-a-playlist-pra-descobrir-musica-brasileira",
+"q": "Rafael Chioccarello",
+"d": "2026-12-24T14:04+00:00",
+"a": null,
+"al": null,
+"tit": [],
+"c": [
+"Foo Fighters"
+]
+},
+{
+"f": "Angry Metal Guy",
+"l": "en",
+"k": "texto",
+"t": "Flickers from the Fen – Stoned in Gielinor III [Things You Might Have Missed 2026]",
+"u": "https://www.angrymetalguy.com/flickers-from-the-fen-stoned-in-gielinor-iii-things-you-might-have-missed-2026/",
+"q": "Mystikus Hugebeard",
+"d": "2026-12-24T13:47+00:00",
+"a": "Flickers from the Fen",
+"al": "Stoned in Gielinor III",
+"tit": [],
+"c": []
+},
+{
+"f": "Aquarium Drunkard",
+"l": "en",
+"k": "texto",
+"t": "The Aquarium Drunkard Radio Holiday Nog Spectacular",
+"u": "https://aquariumdrunkard.com/2026/12/23/the-aquarium-drunkard-radio-holiday-nog-spectacular-6/",
+"q": "Justin Gage",
+"d": "2026-12-24T02:00+00:00",
+"a": null,
+"al": null,
+"tit": [],
+"c": []
+},
+{
+"f": "Angry Metal Guy",
+"l": "en",
+"k": "texto",
+"t": "homewrecker. – Never knowing when, but knowing this will end [Things You Might Have Missed 2026]",
+"u": "https://www.angrymetalguy.com/homewrecker-never-knowing-when-but-knowing-this-will-end-things-you-might-have-missed-2026/",
+"q": "Lavender Larcenist",
+"d": "2026-12-23T19:46+00:00",
+"a": "homewrecker.",
+"al": "Never knowing when, but knowing this will end",
+"tit": [],
+"c": []
+},
 {
 "f": "Régis Tadeu",
 "l": "pt",
