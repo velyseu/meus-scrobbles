@@ -1,9 +1,50 @@
 {
-"lido": "2026-12-24T15:57+00:00",
+"lido": "2026-12-25T13:02+00:00",
 "falhas": [
-"Bandcamp Daily (ParseError)"
+"Aquarium Drunkard (URLError)",
+"Bandcamp Daily (ParseError)",
+"Música Instantânea (URLError)"
 ],
 "itens": [
+{
+"f": "The Needle Drop",
+"l": "en",
+"k": "video",
+"t": "TOP 5 RAP ALBUMS OF 2026",
+"u": "https://www.youtube.com/shorts/NQcMeIFFa34",
+"q": "",
+"d": "2026-12-24T23:56+00:00",
+"a": null,
+"al": null,
+"tit": [],
+"c": []
+},
+{
+"f": "Angry Metal Guy",
+"l": "en",
+"k": "texto",
+"t": "Pensées Nocturnes – Alignement Désastre Review",
+"u": "https://www.angrymetalguy.com/pensees-nocturnes-alignement-desastre-review/",
+"q": "Grin Reaper",
+"d": "2026-12-24T19:59+00:00",
+"a": "Pensées Nocturnes",
+"al": "Alignement Désastre",
+"tit": [],
+"c": []
+},
+{
+"f": "Angry Metal Guy",
+"l": "en",
+"k": "texto",
+"t": "Kalandra – The Other Side [Things You Might Have Missed 2026]",
+"u": "https://www.angrymetalguy.com/kalandra-the-other-side-things-you-might-have-missed-2026/",
+"q": "sentynel",
+"d": "2026-12-24T17:33+00:00",
+"a": "Kalandra",
+"al": "The Other Side",
+"tit": [],
+"c": []
+},
 {
 "f": "Hits Perdidos",
 "l": "pt",
