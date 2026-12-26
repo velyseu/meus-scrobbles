@@ -1,11 +1,63 @@
 {
-"lido": "2026-12-25T13:02+00:00",
+"lido": "2026-12-26T09:48+00:00",
 "falhas": [
-"Aquarium Drunkard (URLError)",
 "Bandcamp Daily (ParseError)",
-"Música Instantânea (URLError)"
+"Música Instantânea (ParseError)",
+"The Progressive Aspect (ParseError)"
 ],
 "itens": [
+{
+"f": "The Needle Drop",
+"l": "en",
+"k": "video",
+"t": "TOP 5 ROCK ALBUMS OF 2026",
+"u": "https://www.youtube.com/shorts/sNe-OCNT_oo",
+"q": "",
+"d": "2026-12-25T19:00+00:00",
+"a": null,
+"al": null,
+"tit": [],
+"c": []
+},
+{
+"f": "Angry Metal Guy",
+"l": "en",
+"k": "texto",
+"t": "AMG Goes Ranking — Black Sabbath, Vol. II",
+"u": "https://www.angrymetalguy.com/amg-goes-ranking-black-sabbath-vol-ii/",
+"q": "Ferox",
+"d": "2026-12-25T18:26+00:00",
+"a": null,
+"al": null,
+"tit": [
+"Black Sabbath"
+],
+"c": [
+"Black Sabbath",
+"The Beatles",
+"Ozzy Osbourne"
+]
+},
+{
+"f": "Angry Metal Guy",
+"l": "en",
+"k": "texto",
+"t": "AMG Goes Ranking – Black Sabbath, Vol. I",
+"u": "https://www.angrymetalguy.com/amg-goes-ranking-black-sabbath-vol-i/",
+"q": "Ferox",
+"d": "2026-12-25T13:44+00:00",
+"a": "AMG Goes Ranking",
+"al": "Black Sabbath, Vol. I",
+"tit": [
+"Black Sabbath"
+],
+"c": [
+"Black Sabbath",
+"Deep Purple",
+"Alice in Chains",
+"Candlemass"
+]
+},
 {
 "f": "The Needle Drop",
 "l": "en",
