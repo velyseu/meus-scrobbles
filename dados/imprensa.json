@@ -1,11 +1,45 @@
 {
-"lido": "2026-12-26T09:48+00:00",
+"lido": "2026-12-27T05:53+00:00",
 "falhas": [
+"Alta Fidelidade (HTTPError)",
 "Bandcamp Daily (ParseError)",
-"Música Instantânea (ParseError)",
-"The Progressive Aspect (ParseError)"
+"Discoteca Básica (HTTPError)",
+"KazaGastão (HTTPError)",
+"Régis Tadeu (HTTPError)",
+"The Needle Drop (HTTPError)",
+"The Progressive Aspect (TimeoutError)"
 ],
 "itens": [
+{
+"f": "Scream & Yell",
+"l": "pt",
+"k": "texto",
+"t": "Entrevista: Artista indígena Cayarí fala sobre a indústria da música e a luta por representatividade aos povos originários",
+"u": "https://screamyell.com.br/site/2026/12/26/entrevista-artista-indigena-cayari-fala-sobre-a-industria-da-musica-e-a-luta-por-representatividade-aos-povos-originarios/",
+"q": "Danilo Souza",
+"d": "2026-12-27T02:17+00:00",
+"a": null,
+"al": null,
+"tit": [],
+"c": []
+},
+{
+"f": "Angry Metal Guy",
+"l": "en",
+"k": "texto",
+"t": "New Trolls Same as the Olde Trolls: The AMG Staff Pick Their Top Ten(ish) of 2026",
+"u": "https://www.angrymetalguy.com/new-trolls-same-as-the-olde-trolls-the-amg-staff-list-pick-their-top-tenish-of-2026/",
+"q": "Steel Druhm",
+"d": "2026-12-26T13:53+00:00",
+"a": null,
+"al": null,
+"tit": [],
+"c": [
+"Green Carnation",
+"Judas Priest",
+"Madonna"
+]
+},
 {
 "f": "The Needle Drop",
 "l": "en",
