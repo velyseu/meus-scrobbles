@@ -1,15 +1,67 @@
 {
-"lido": "2026-12-27T05:53+00:00",
+"lido": "2026-12-28T02:59+00:00",
 "falhas": [
 "Alta Fidelidade (HTTPError)",
 "Bandcamp Daily (ParseError)",
 "Discoteca Básica (HTTPError)",
-"KazaGastão (HTTPError)",
 "Régis Tadeu (HTTPError)",
-"The Needle Drop (HTTPError)",
-"The Progressive Aspect (TimeoutError)"
+"The Needle Drop (HTTPError)"
 ],
 "itens": [
+{
+"f": "Angry Metal Guy",
+"l": "en",
+"k": "texto",
+"t": "Grin Reaper and Andy-War-Hall’s Top Ten(ish) of 2026",
+"u": "https://www.angrymetalguy.com/grin-reaper-and-andy-war-halls-top-tenish-of-2026/",
+"q": "Dr. A.N. Grier",
+"d": "2026-12-27T18:54+00:00",
+"a": null,
+"al": null,
+"tit": [],
+"c": [
+"Avenged Sevenfold",
+"Deep Purple",
+"The Strokes",
+"Radiohead",
+"Kanye West"
+]
+},
+{
+"f": "Angry Metal Guy",
+"l": "en",
+"k": "texto",
+"t": "Creeping Ivy and Lavender Larcenist’s Top Ten(ish) of 2026",
+"u": "https://www.angrymetalguy.com/creeping-ivy-and-lavendar-larcenists-top-tenish-of-2026/",
+"q": "Dr. A.N. Grier",
+"d": "2026-12-27T14:07+00:00",
+"a": null,
+"al": null,
+"tit": [],
+"c": [
+"Joy Division",
+"Deep Purple",
+"Iron Maiden"
+]
+},
+{
+"f": "Consultoria do Rock",
+"l": "pt",
+"k": "texto",
+"t": "Melhores de 2026: Por Fernando Bueno",
+"u": "https://www.consultoriadorock.com/2026/12/27/melhores-de-2026-por-fernando-bueno/",
+"q": "Fernando Bueno",
+"d": "2026-12-27T11:00+00:00",
+"a": null,
+"al": null,
+"tit": [],
+"c": [
+"Kreator",
+"Megadeth",
+"Paul McCartney",
+"The Rolling Stones"
+]
+},
 {
 "f": "Scream & Yell",
 "l": "pt",
@@ -22,6 +74,25 @@
 "al": null,
 "tit": [],
 "c": []
+},
+{
+"f": "KazaGastão",
+"l": "pt",
+"k": "video",
+"t": "MELHORES da Música INTERNACIONAL em 2026 ⭐️",
+"u": "https://www.youtube.com/watch?v=eq1W93LskTA",
+"q": "",
+"d": "2026-12-26T14:00+00:00",
+"a": null,
+"al": null,
+"tit": [],
+"c": [
+"Queens of the Stone Age",
+"Paul McCartney",
+"Deep Purple",
+"The Rolling Stones",
+"Kreator"
+]
 },
 {
 "f": "Angry Metal Guy",
