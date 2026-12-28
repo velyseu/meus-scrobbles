@@ -1,13 +1,170 @@
 {
-"lido": "2026-12-28T02:59+00:00",
+"lido": "2026-12-28T23:50+00:00",
 "falhas": [
-"Alta Fidelidade (HTTPError)",
-"Bandcamp Daily (ParseError)",
-"Discoteca Básica (HTTPError)",
-"Régis Tadeu (HTTPError)",
-"The Needle Drop (HTTPError)"
+"Bandcamp Daily (ParseError)"
 ],
 "itens": [
+{
+"f": "Angry Metal Guy",
+"l": "en",
+"k": "texto",
+"t": "ClarkKent and Killjoy’s Top Ten(ish) of 2026",
+"u": "https://www.angrymetalguy.com/clarkkent-and-killjoys-top-tenish-of-2026/",
+"q": "Dr. A.N. Grier",
+"d": "2026-12-28T18:27+00:00",
+"a": null,
+"al": null,
+"tit": [],
+"c": [
+"Green Carnation",
+"Kreator"
+]
+},
+{
+"f": "Aquarium Drunkard",
+"l": "en",
+"k": "texto",
+"t": "Kali Malone :: The Aquarium Drunkard Interview",
+"u": "https://aquariumdrunkard.com/2026/12/28/kali-malone-the-aquarium-drunkard-interview/",
+"q": "Jason Woodbury",
+"d": "2026-12-28T18:00+00:00",
+"a": "Kali Malone",
+"al": "The Aquarium Drunkard Interview",
+"tit": [],
+"c": []
+},
+{
+"f": "The Progressive Aspect",
+"l": "en",
+"k": "texto",
+"t": "A Different Aspect #101",
+"u": "https://theprogressiveaspect.net/blog/2026/12/28/a-different-aspect-101/",
+"q": "Bob Mulvey",
+"d": "2026-12-28T17:00+00:00",
+"a": null,
+"al": null,
+"tit": [],
+"c": []
+},
+{
+"f": "Aquarium Drunkard",
+"l": "en",
+"k": "texto",
+"t": "Misha Panfilov Septet :: Live in Leipzig and Berlin",
+"u": "https://aquariumdrunkard.com/2026/12/28/misha-panfilov-septet-live-in-leipzig-and-berlin/",
+"q": "Justin Gage",
+"d": "2026-12-28T16:00+00:00",
+"a": "Misha Panfilov Septet",
+"al": "Live in Leipzig and Berlin",
+"tit": [],
+"c": []
+},
+{
+"f": "Hits Perdidos",
+"l": "pt",
+"k": "texto",
+"t": "20 Discos Fora do Hype do Segundo Semestre de 2026",
+"u": "https://hitsperdidos.com/2026/12/28/20-discos-fora-do-hype-segundo-semestre-2026/?utm_source=rss&utm_medium=rss&utm_campaign=20-discos-fora-do-hype-segundo-semestre-2026",
+"q": "Rafael Chioccarello",
+"d": "2026-12-28T15:09+00:00",
+"a": null,
+"al": null,
+"tit": [],
+"c": [
+"Sonic Youth",
+"The Velvet Underground",
+"O Terço",
+"Pink Floyd",
+"Syd Barrett",
+"Alex G",
+"The Stooges",
+"The Kinks",
+"John Lennon",
+"Erasmo Carlos",
+"The Rolling Stones",
+"Gorillaz",
+"Milton Nascimento"
+]
+},
+{
+"f": "Régis Tadeu",
+"l": "pt",
+"k": "video",
+"t": "Roupa Nova Acabou",
+"u": "https://www.youtube.com/watch?v=GfvrK9GSdWA",
+"q": "",
+"d": "2026-12-28T14:00+00:00",
+"a": null,
+"al": null,
+"tit": [],
+"c": []
+},
+{
+"f": "Angry Metal Guy",
+"l": "en",
+"k": "texto",
+"t": "Owlswald and Spicie Forrest’s Top Ten(ish) of 2026",
+"u": "https://www.angrymetalguy.com/owlswald-and-spicie-forrests-top-tenish-of-2026/",
+"q": "Dr. A.N. Grier",
+"d": "2026-12-28T13:06+00:00",
+"a": null,
+"al": null,
+"tit": [],
+"c": [
+"Megadeth",
+"Metallica",
+"Municipal Waste",
+"Candlemass",
+"ABBA",
+"Kreator"
+]
+},
+{
+"f": "Alta Fidelidade",
+"l": "pt",
+"k": "video",
+"t": "25 anos sem Cássia Eller | De Papo Pro Ar | Alta Fidelidade",
+"u": "https://www.youtube.com/watch?v=BCc5TMmO_RM",
+"q": "",
+"d": "2026-12-28T12:00+00:00",
+"a": null,
+"al": null,
+"tit": [],
+"c": []
+},
+{
+"f": "The Quietus",
+"l": "en",
+"k": "texto",
+"t": "Juan Atkins on the Birth of Techno & the Cycle of Motor City Music",
+"u": "https://thequietus.com/interviews/juan-atkins-interview/",
+"q": "John Doran",
+"d": "2026-12-28T09:00+00:00",
+"a": null,
+"al": null,
+"tit": [],
+"c": [
+"Stevie Wonder"
+]
+},
+{
+"f": "Scream & Yell",
+"l": "pt",
+"k": "texto",
+"t": "Responsável por um dos grandes discos de 2026, Ana Lua Caiano fala sobre Portugal, imigração, tradição e experimentalismo",
+"u": "https://screamyell.com.br/site/2026/12/28/responsavel-por-um-dos-grandes-discos-de-2026-ana-lua-caiano-fala-sobre-portugal-imigracao-tradicao-e-experimentalismo/",
+"q": "Bruno Capelas",
+"d": "2026-12-28T03:01+00:00",
+"a": null,
+"al": null,
+"tit": [],
+"c": [
+"Chico Buarque",
+"Björk",
+"Ney Matogrosso",
+"Tom Zé"
+]
+},
 {
 "f": "Angry Metal Guy",
 "l": "en",
@@ -70,6 +227,32 @@
 "u": "https://screamyell.com.br/site/2026/12/26/entrevista-artista-indigena-cayari-fala-sobre-a-industria-da-musica-e-a-luta-por-representatividade-aos-povos-originarios/",
 "q": "Danilo Souza",
 "d": "2026-12-27T02:17+00:00",
+"a": null,
+"al": null,
+"tit": [],
+"c": []
+},
+{
+"f": "The Needle Drop",
+"l": "en",
+"k": "video",
+"t": "TOP 5 SINGER-SONGWRITER ALBUMS OF 2026",
+"u": "https://www.youtube.com/shorts/_RQCySFfkRc",
+"q": "",
+"d": "2026-12-26T16:30+00:00",
+"a": null,
+"al": null,
+"tit": [],
+"c": []
+},
+{
+"f": "Régis Tadeu",
+"l": "pt",
+"k": "video",
+"t": "Rocky - Como Stallone Desafiou Hollywood",
+"u": "https://www.youtube.com/watch?v=MSmlimkGGPg",
+"q": "",
+"d": "2026-12-26T14:34+00:00",
 "a": null,
 "al": null,
 "tit": [],
