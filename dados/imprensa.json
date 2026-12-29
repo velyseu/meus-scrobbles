@@ -1,9 +1,57 @@
 {
-"lido": "2026-12-28T23:50+00:00",
+"lido": "2026-12-29T19:59+00:00",
 "falhas": [
 "Bandcamp Daily (ParseError)"
 ],
 "itens": [
+{
+"f": "Régis Tadeu",
+"l": "pt",
+"k": "video",
+"t": "Melhores de 2026 - Nacionais",
+"u": "https://www.youtube.com/watch?v=KJrahHFgoiY",
+"q": "",
+"d": "2026-12-29T14:00+00:00",
+"a": null,
+"al": null,
+"tit": [],
+"c": []
+},
+{
+"f": "Consultoria do Rock",
+"l": "pt",
+"k": "texto",
+"t": "Melhores de 2026: por Emerson Lopes",
+"u": "https://www.consultoriadorock.com/2026/12/29/melhores-de-2026-por-emerson-lopes/",
+"q": "marlos",
+"d": "2026-12-29T11:00+00:00",
+"a": null,
+"al": null,
+"tit": [],
+"c": [
+"Deep Purple"
+]
+},
+{
+"f": "Scream & Yell",
+"l": "pt",
+"k": "texto",
+"t": "“George Michael: The Faith Tour” (Prime Video / AppleTV+) destila magnetismo e tensão sexual",
+"u": "https://screamyell.com.br/site/2026/12/29/george-michael-the-faith-tour-disponivel-na-prime-video-e-appletv-destila-magnetismo-e-tensao-sexual/",
+"q": "Davi Caro",
+"d": "2026-12-29T04:10+00:00",
+"a": null,
+"al": null,
+"tit": [
+"George Michael"
+],
+"c": [
+"George Michael",
+"Wham!",
+"Elton John",
+"Stevie Wonder"
+]
+},
 {
 "f": "Angry Metal Guy",
 "l": "en",
