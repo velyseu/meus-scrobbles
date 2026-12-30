@@ -1,9 +1,86 @@
 {
-"lido": "2026-12-29T19:59+00:00",
+"lido": "2026-12-30T16:57+00:00",
 "falhas": [
 "Bandcamp Daily (ParseError)"
 ],
 "itens": [
+{
+"f": "Hits Perdidos",
+"l": "pt",
+"k": "texto",
+"t": "As Melhores Live Sessions | Dezembro (2026)",
+"u": "https://hitsperdidos.com/2026/12/30/as-melhores-live-sessions-dezembro-2026/?utm_source=rss&utm_medium=rss&utm_campaign=as-melhores-live-sessions-dezembro-2026",
+"q": "Rafael Chioccarello",
+"d": "2026-12-30T15:24+00:00",
+"a": null,
+"al": null,
+"tit": [],
+"c": [
+"Arnaldo Baptista",
+"Mamonas Assassinas",
+"Fellini"
+]
+},
+{
+"f": "Scream & Yell",
+"l": "pt",
+"k": "texto",
+"t": "Literatura: Por que ainda escrever sobre os anos 90? Zé Antônio Algodoal responde com “Buzz”",
+"u": "https://screamyell.com.br/site/2026/12/30/literatura-por-que-ainda-escrever-sobre-os-anos-90-ze-antonio-algodoal-responde-com-buzz/",
+"q": "Richard Cruz",
+"d": "2026-12-30T14:22+00:00",
+"a": null,
+"al": null,
+"tit": [],
+"c": [
+"Lou Reed",
+"Nirvana",
+"Sonic Youth"
+]
+},
+{
+"f": "Régis Tadeu",
+"l": "pt",
+"k": "video",
+"t": "Melhores de 2026 - Internacionais",
+"u": "https://www.youtube.com/watch?v=q63yMJZlQho",
+"q": "",
+"d": "2026-12-30T14:14+00:00",
+"a": null,
+"al": null,
+"tit": [],
+"c": []
+},
+{
+"f": "Aquarium Drunkard",
+"l": "en",
+"k": "texto",
+"t": "Political Music Without Language :: Catching Up With Horse Lords",
+"u": "https://aquariumdrunkard.com/2026/12/30/political-music-without-language-catching-up-with-horse-lords/",
+"q": "Jason Woodbury",
+"d": "2026-12-30T13:00+00:00",
+"a": "Political Music Without Language",
+"al": "Catching Up With Horse Lords",
+"tit": [],
+"c": []
+},
+{
+"f": "Angry Metal Guy",
+"l": "en",
+"k": "texto",
+"t": "Sentynel, Twelve, and Saunders’ Top Ten(ish) of 2026",
+"u": "https://www.angrymetalguy.com/sentynel-twelve-and-saunders-top-tenish-of-2026/",
+"q": "Dr. A.N. Grier",
+"d": "2026-12-29T18:25+00:00",
+"a": null,
+"al": null,
+"tit": [],
+"c": [
+"Green Carnation",
+"Gorillaz",
+"Denzel Curry"
+]
+},
 {
 "f": "Régis Tadeu",
 "l": "pt",
@@ -12,6 +89,19 @@
 "u": "https://www.youtube.com/watch?v=KJrahHFgoiY",
 "q": "",
 "d": "2026-12-29T14:00+00:00",
+"a": null,
+"al": null,
+"tit": [],
+"c": []
+},
+{
+"f": "Angry Metal Guy",
+"l": "en",
+"k": "texto",
+"t": "Thus Spoke and Alekhine’s Gun’s Top Ten(ish) of 2026",
+"u": "https://www.angrymetalguy.com/thus-spoke-and-alekhine-guns-top-tenish-of-2026/",
+"q": "Thus Spoke",
+"d": "2026-12-29T13:34+00:00",
 "a": null,
 "al": null,
 "tit": [],
