@@ -1,9 +1,51 @@
 {
-"lido": "2026-12-31T13:07+00:00",
+"lido": "2027-01-01T09:58+00:00",
 "falhas": [
 "Bandcamp Daily (ParseError)"
 ],
 "itens": [
+{
+"f": "The Quietus",
+"l": "en",
+"k": "texto",
+"t": "Vous et Nous by Brigitte Fontaine & Areski Belkacem at 50",
+"u": "https://thequietus.com/opinion-and-essays/anniversary/brigitte-fontaine-areski-vous-et-nous-review/",
+"q": "John Doran",
+"d": "2027-01-01T09:00+00:00",
+"a": null,
+"al": null,
+"tit": [],
+"c": [
+"Aphex Twin",
+"Sonic Youth"
+]
+},
+{
+"f": "Hits Perdidos",
+"l": "pt",
+"k": "texto",
+"t": "Os Melhores Clipes Independentes de Dezembro de 2026",
+"u": "https://hitsperdidos.com/2026/12/31/melhores-clipes-independentes-dezembro-2026/?utm_source=rss&utm_medium=rss&utm_campaign=melhores-clipes-independentes-dezembro-2026",
+"q": "Rafael Chioccarello",
+"d": "2026-12-31T14:48+00:00",
+"a": null,
+"al": null,
+"tit": [],
+"c": []
+},
+{
+"f": "Angry Metal Guy",
+"l": "en",
+"k": "texto",
+"t": "Dysgnostic – End Whispers [Things You Might Have Missed 2026]",
+"u": "https://www.angrymetalguy.com/dysgnostic-end-whispers-things-you-might-have-missed-2026/",
+"q": "Thus Spoke",
+"d": "2026-12-31T14:40+00:00",
+"a": "Dysgnostic",
+"al": "End Whispers",
+"tit": [],
+"c": []
+},
 {
 "f": "Consultoria do Rock",
 "l": "pt",
