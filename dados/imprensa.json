@@ -1,9 +1,27 @@
 {
-"lido": "2027-01-01T09:58+00:00",
+"lido": "2027-01-02T07:08+00:00",
 "falhas": [
-"Bandcamp Daily (ParseError)"
+"Alta Fidelidade (HTTPError)",
+"Bandcamp Daily (ParseError)",
+"Discoteca Básica (HTTPError)",
+"KazaGastão (HTTPError)",
+"Régis Tadeu (HTTPError)",
+"The Needle Drop (HTTPError)"
 ],
 "itens": [
+{
+"f": "Angry Metal Guy",
+"l": "en",
+"k": "texto",
+"t": "The Blind Philosopher – Innergazer [Things You Might Have Missed 2026]",
+"u": "https://www.angrymetalguy.com/the-blind-philosopher-innergazer-things-you-might-have-missed-2026/",
+"q": "Grin Reaper",
+"d": "2027-01-01T15:20+00:00",
+"a": "The Blind Philosopher",
+"al": "Innergazer",
+"tit": [],
+"c": []
+},
 {
 "f": "The Quietus",
 "l": "en",
@@ -3302,21 +3320,6 @@
 "a": null,
 "al": null,
 "tit": [],
-"c": []
-},
-{
-"f": "Alta Fidelidade",
-"l": "pt",
-"k": "video",
-"t": "20 anos de “Cê”, de Caetano Veloso | De Papo Pro Ar | Alta Fidelidade",
-"u": "https://www.youtube.com/watch?v=y-xHHh62SSE",
-"q": "",
-"d": "2026-11-02T12:00+00:00",
-"a": null,
-"al": null,
-"tit": [
-"Caetano Veloso"
-],
 "c": []
 }
 ]
